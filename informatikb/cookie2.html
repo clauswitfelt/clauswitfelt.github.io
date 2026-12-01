@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Cookie Example</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            margin: 50px;
+        }
+        input, button {
+            padding: 8px;
+            margin: 5px 0;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <label for="passwordInput">Enter Password:</label><br>
+    <input type="password" id="passwordInput" placeholder="Password"><br>
+
+    <button onclick="savePassword()">Save to Cookie</button>
+    <button onclick="showPassword()">Read from Cookie</button>
+
+    <script>
+        function savePassword() {
+            const password = document.getElementById("passwordInput").value;
+            // Encode the value to handle special characters safely
+            document.cookie = "userPassword=" + encodeURIComponent(password) + "; path=/";
+            alert("Password saved to cookie!");
+        }
+
+        function showPassword() {
+            // Split cookies into an array and look for "userPassword="
+            const cookies = document.cookie.split(';');
+            let savedPassword = "";
+
+            for (let i = 0; i < cookies.length; i++) {
+                let cookie = cookies[i].trim();
+                if (cookie.startsWith("userPassword=")) {
+                    savedPassword = decodeURIComponent(cookie.substring("userPassword=".length));
+                    break;
+                }
+            }
+
+            if (savedPassword) {
+                alert("Stored password: " + savedPassword);
+            } else {
+                alert("No password found in cookie.");
+            }
+        }
+    </script>
+
+</body>
+</html>
