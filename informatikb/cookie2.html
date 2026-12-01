@@ -18,11 +18,14 @@
 </head>
 <body>
 
-    <label for="passwordInput">Enter Password:</label><br>
+<label for="passwordInput">Hvem vil du sende til:</label><br>
+    <input type="password" id="modtager" placeholder="modtager"><br>
+    
+    <label for="passwordInput">Skriv dit favorit-password:</label><br>
     <input type="password" id="passwordInput" placeholder="Password"><br>
 
-    <button onclick="savePassword()">Save to Cookie</button>
-    <button onclick="showPassword()">Read from Cookie</button>
+    <button onclick="savePassword()">Gem</button><p>
+    <button onclick="showPassword()">Læs</button><p>
 
     <script>
         function savePassword() {
