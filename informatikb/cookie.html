@@ -15,8 +15,9 @@ function send()
 {
 let mitpswrd=document.getElementById("password").innerHTML;
 alert(mitpswrd);
+let kombi="password="+mitpswrd;
 
-document.cookie = "password="+mitpswrd;   
+document.cookie = kombi; 
 let x = document.cookie;
 alert(x);
   
