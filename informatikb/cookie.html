@@ -14,6 +14,8 @@ document.cookie = "username=John Doe; expires=Thu, 18 Dec 2042 12:00:00 UTC";
 function send()
 {
 let mitpswrd=document.getElementById("password").innerHTML;
+alert(mitpswrd);
+
 document.cookie = "password="+mitpswrd;   
 let x = document.cookie;
 alert(x);
