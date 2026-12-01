@@ -6,8 +6,22 @@ function musik()
 {
 window.open('https://www.youtube.com/watch?v=CwUugVjNJ2I', '_blank').focus();
 document.cookie = "username=John Doe; expires=Thu, 18 Dec 2042 12:00:00 UTC";
+
+
+  
+}
+
+function send()
+{
+let mitpswrd=document.getElementById("password").innerHTML;
+document.cookie = "password="+mitpswrd;   
 let x = document.cookie;
-// alert(x);
+alert(x);
+  
+}
+
+function myread()
+{
 
   
 }
@@ -40,9 +54,11 @@ Formålet med dette websted er udelukkende at sprede hygge. Du kan høre dejlig 
   <label for="fname">Dit navn:</label><br>
   <input type="text" id="navn" name="fname" value="Skriv dit navn her"><br>
   <label for="lname">Password:</label><br>
-  <input type="text" id="password" name="lname" value="Skriv dit favoritpassword her"><br><br>
-    <label for="fname">Dit navn:</label><br>
-  <input type="text" id="navn" name="fname" value="Skriv her hvem, du vil sende musik-julehyggen til....."><br>
+  <input type="text" id="password" name="lname" value="Skriv dit favorit-password her"><br><br>
+    <label for="fname">Din modtager af JULE-HYGGE:</label><br>
+  <input type="text" id="modtager" name="fname" value="Skriv her hvem, du vil sende musik-julehyggen til....."><br><br>
+
+  <button onclick="send(()">Send NU!</button>
   <input type="submit" value="Submit">
 </form>   
 
