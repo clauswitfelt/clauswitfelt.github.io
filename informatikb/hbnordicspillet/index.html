@@ -1,0 +1,2450 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NordicCorp HQ — IT-Sikkerhed & GDPR Simulator</title>
+  <style>
+    :root {
+      --bg-app: #0b1120;
+      --bg-panel: #111827;
+      --bg-card: #1e293b;
+      --bg-card-hover: #273549;
+      --bg-elevated: #0f172a;
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(56, 189, 248, 0.45);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --brand-primary: #38bdf8;
+      --brand-secondary: #6366f1;
+      --accent-green: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-red: #ef4444;
+      --accent-purple: #a855f7;
+      --gold: #fbbf24;
+      --shadow-lg: 0 20px 45px -15px rgba(0, 0, 0, 0.65);
+      --radius-lg: 16px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.08), transparent 38%),
+        radial-gradient(circle at 85% 80%, rgba(99, 102, 241, 0.08), transparent 40%);
+    }
+
+    /* Utility & Layout */
+    .hidden { display: none !important; }
+
+    .app-shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Top Corporate HUD / KPI Bar */
+    .top-hud {
+      background: linear-gradient(135deg, rgba(17, 24, 39, 0.96), rgba(30, 41, 59, 0.94));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: var(--shadow-lg);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand-title h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .team-badge {
+      font-size: 0.78rem;
+      color: var(--brand-primary);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .kpi-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .kpi-pill {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 8px 13px;
+      min-width: 138px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-val {
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(148, 163, 184, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+    }
+
+    .score-pill {
+      border-color: rgba(251, 191, 36, 0.35);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), rgba(15, 23, 42, 0.95));
+    }
+
+    .score-pill .kpi-val {
+      color: var(--gold);
+      font-size: 1.1rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: var(--radius-md);
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--brand-primary), var(--brand-secondary));
+      color: #fff;
+      box-shadow: 0 8px 20px -6px rgba(56, 189, 248, 0.5);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      border-color: rgba(148, 163, 184, 0.35);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.45);
+    }
+
+    .btn-success:hover {
+      filter: brightness(1.07);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      font-weight: 700;
+      box-shadow: 0 8px 20px -6px rgba(245, 158, 11, 0.5);
+    }
+
+    .btn-gold:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    /* Intro Screen */
+    .intro-card {
+      max-width: 780px;
+      margin: 28px auto;
+      background: linear-gradient(160deg, var(--bg-panel), var(--bg-card));
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+    }
+
+    .intro-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: var(--brand-primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 16px;
+    }
+
+    .intro-card h2 {
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      font-weight: 800;
+      margin-bottom: 14px;
+      line-height: 1.2;
+    }
+
+    .intro-card p {
+      color: var(--text-muted);
+      font-size: 1.02rem;
+      max-width: 620px;
+      margin: 0 auto 24px;
+    }
+
+    .team-input-box {
+      max-width: 440px;
+      margin: 0 auto 26px;
+      text-align: left;
+    }
+
+    .team-input-box label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .team-input-box input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+
+    .team-input-box input:focus {
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+    }
+
+    .intro-features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 12px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+
+    .intro-feat {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 0.84rem;
+    }
+
+    .intro-feat strong {
+      display: block;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .intro-feat span {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    /* HQ Overview (Molle Industries Inspired 4-Sector Corporate Map) */
+    .hq-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+    }
+
+    .hq-ticker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      box-shadow: 0 0 10px var(--accent-green);
+      animation: pulse 1.8s infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+
+    .hq-campus-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      position: relative;
+    }
+
+    @media (max-width: 860px) {
+      .hq-campus-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .sector-card {
+      background: linear-gradient(145deg, var(--bg-panel), var(--bg-card));
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      transition: all 0.25s ease;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .sector-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--brand-primary);
+      box-shadow: 0 16px 35px -12px rgba(56, 189, 248, 0.25);
+    }
+
+    .sector-card.completed {
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    .sector-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: var(--sector-color, var(--brand-primary));
+    }
+
+    .sector-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .sector-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sector-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--sector-color, var(--brand-primary));
+    }
+
+    .sector-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .sector-desc {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .sector-illustration {
+      width: 78px;
+      height: 78px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .sector-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+      gap: 10px;
+    }
+
+    .status-chip {
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+    }
+
+    .status-chip.done {
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-green);
+    }
+
+    /* Special GDPR & Diploma Banner at Bottom of HQ */
+    .gdpr-vault-bar {
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(49, 46, 129, 0.65));
+      border: 1px solid rgba(168, 85, 247, 0.45);
+      border-radius: 20px;
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .gdpr-vault-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      max-width: 680px;
+    }
+
+    .gdpr-icon-box {
+      width: 54px;
+      height: 54px;
+      border-radius: 14px;
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      flex-shrink: 0;
+    }
+
+    /* Stage / Level View Container */
+    .stage-container {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .stage-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .stage-heading h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .stage-heading p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    /* Feedback Banner inside stages */
+    .feedback-box {
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      font-size: 0.92rem;
+      border: 1px solid transparent;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .feedback-box.success {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    .feedback-box.error {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #fecaca;
+    }
+
+    .feedback-box.info {
+      background: rgba(56, 189, 248, 0.12);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =========================================================
+       LEVEL 1: RISK MATRIX PUZZLE
+       ========================================================= */
+    .risk-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .risk-layout { grid-template-columns: 1fr; }
+    }
+
+    .scenario-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .scenario-chip {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--brand-primary);
+      background: rgba(56, 189, 248, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+
+    .strategy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .strategy-btn {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 12px;
+      border-radius: var(--radius-md);
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .strategy-btn:hover {
+      border-color: var(--brand-primary);
+    }
+
+    .strategy-btn.selected {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--brand-primary);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+    }
+
+    .strategy-btn strong {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 2px;
+    }
+
+    .strategy-btn span {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .matrix-wrapper {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+    }
+
+    .matrix-grid-container {
+      display: grid;
+      grid-template-columns: 34px repeat(3, 1fr);
+      gap: 8px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .matrix-y-label {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .matrix-cell {
+      aspect-ratio: 1.35 / 1;
+      border-radius: var(--radius-md);
+      border: 2px dashed rgba(255, 255, 255, 0.22);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.8rem;
+      font-weight: 700;
+      position: relative;
+    }
+
+    .matrix-cell:hover {
+      transform: scale(1.02);
+      border-style: solid;
+    }
+
+    .matrix-cell.selected {
+      border: 3px solid #fff;
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.35);
+      transform: scale(1.03);
+    }
+
+    .risk-low { background: rgba(16, 185, 129, 0.24); color: #6ee7b7; }
+    .risk-med { background: rgba(245, 158, 11, 0.26); color: #fcd34d; }
+    .risk-high { background: rgba(239, 68, 68, 0.28); color: #fca5a5; }
+
+    .matrix-x-labels {
+      display: grid;
+      grid-template-columns: 34px repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       LEVEL 2: 5 SECURITY DOMAINS MATCHING GAME
+       ========================================================= */
+    .domains-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+    }
+
+    .domain-bucket {
+      background: var(--bg-card);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .domain-bucket:hover {
+      border-color: var(--brand-primary);
+      background: var(--bg-card-hover);
+    }
+
+    .domain-bucket.active-target {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.25);
+    }
+
+    .domain-bucket h4 {
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .domain-bucket p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .matched-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+
+    .matched-tag {
+      font-size: 0.72rem;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .cards-pool {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .measure-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 0.88rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .measure-card:hover {
+      border-color: var(--brand-primary);
+      transform: translateY(-2px);
+    }
+
+    .measure-card.selected {
+      background: rgba(251, 191, 36, 0.16);
+      border-color: var(--gold);
+      color: #fef08a;
+    }
+
+    /* =========================================================
+       LEVEL 3: AWARENESS CAMPAIGN LOGIC & RESOURCE GAME
+       ========================================================= */
+    .campaign-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: var(--bg-elevated);
+      padding: 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tactic-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tactic-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: left;
+    }
+
+    .tactic-btn:hover { border-color: var(--brand-primary); }
+
+    .tactic-btn.selected {
+      background: rgba(99, 102, 241, 0.25);
+      border-color: #818cf8;
+      box-shadow: 0 0 0 2px rgba(129, 140, 248, 0.3);
+    }
+
+    .dept-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .dept-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .dept-card:hover {
+      border-color: var(--brand-primary);
+    }
+
+    .dept-assigned {
+      background: var(--bg-elevated);
+      border: 1px dashed rgba(148, 163, 184, 0.35);
+      border-radius: var(--radius-sm);
+      padding: 10px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    .dept-assigned.filled {
+      border-style: solid;
+      border-color: var(--brand-primary);
+      color: var(--text-main);
+      background: rgba(56, 189, 248, 0.12);
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       LEVEL 4: GOVERNANCE SIMULATION (BOARDROOM)
+       ========================================================= */
+    .boardroom-stage {
+      background: linear-gradient(160deg, var(--bg-card), var(--bg-elevated));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .board-stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .board-stat {
+      flex: 1;
+      min-width: 170px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border-subtle);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+    }
+
+    .board-choices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+
+    .choice-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .choice-card:hover {
+      border-color: var(--brand-primary);
+      background: var(--bg-card-hover);
+      transform: translateY(-2px);
+    }
+
+    .choice-meta {
+      font-size: 0.76rem;
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+
+    /* =========================================================
+       GDPR QUIZ & DIPLOMA / EXCHANGE SCREEN
+       ========================================================= */
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quiz-opt {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-main);
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      text-align: left;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--brand-primary);
+      background: var(--bg-card-hover);
+    }
+
+    .quiz-opt.correct {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: var(--accent-green);
+    }
+
+    .quiz-opt.wrong {
+      background: rgba(239, 68, 68, 0.2);
+      border-color: var(--accent-red);
+    }
+
+    /* Diploma & Title Exchange */
+    .diploma-wrapper {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .diploma-wrapper { grid-template-columns: 1fr; }
+    }
+
+    .exchange-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .title-tier-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .title-tier-card.active-tier {
+      border-color: var(--gold);
+      background: rgba(251, 191, 36, 0.1);
+    }
+
+    .diploma-certificate {
+      background: linear-gradient(145deg, #0f172a, #1e293b);
+      border: 2px solid var(--gold);
+      border-radius: 22px;
+      padding: 32px 26px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 25px 50px -12px rgba(251, 191, 36, 0.2);
+    }
+
+    .diploma-certificate::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px dashed rgba(251, 191, 36, 0.35);
+      border-radius: 16px;
+      pointer-events: none;
+    }
+
+    .gdpr-star-seal {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #0f172a;
+      font-weight: 800;
+      padding: 8px 16px;
+      border-radius: 999px;
+      margin-top: 14px;
+      box-shadow: 0 8px 20px rgba(251, 191, 36, 0.4);
+    }
+
+    .gdpr-star-locked {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(148, 163, 184, 0.14);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- TOP CORPORATE DASHBOARD HUD -->
+    <header class="top-hud" id="topHud">
+      <div class="brand-block">
+        <div class="brand-logo">NC</div>
+        <div class="brand-title">
+          <h1>NordicCorp HQ <span class="team-badge" id="hudTeamName">Hold: Gæst</span></h1>
+          <div style="font-size: 0.78rem; color: var(--text-muted);" id="hudTitleBadge">Titel: Uklassificeret</div>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-pill">
+          <div class="kpi-header"><span>Sikkerhed</span><span id="kpiSecVal">50%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="kpiSecBar" style="width: 50%; background: var(--brand-primary);"></div></div>
+        </div>
+        <div class="kpi-pill">
+          <div class="kpi-header"><span>Ledelse</span><span id="kpiGovVal">45%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="kpiGovBar" style="width: 45%; background: var(--accent-purple);"></div></div>
+        </div>
+        <div class="kpi-pill">
+          <div class="kpi-header"><span>Awareness</span><span id="kpiAwaVal">40%</span></div>
+          <div class="progress-track"><div class="progress-fill" id="kpiAwaBar" style="width: 40%; background: var(--accent-green);"></div></div>
+        </div>
+        <div class="kpi-pill score-pill">
+          <div class="kpi-header"><span>Point & GDPR</span><span id="hudGdprStar">☆</span></div>
+          <div class="kpi-val"><span id="kpiScoreVal">0</span> pt</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- =========================================================
+         VIEW 0: START / TEAM REGISTRATION
+         ========================================================= -->
+    <section id="viewIntro" class="intro-card">
+      <div class="intro-badge">Virksomhedssimulator • IT-Sikkerhed & GDPR</div>
+      <h2>Velkommen til NordicCorp HQ</h2>
+      <p>
+        I er netop ansat som virksomhedens nye <strong>Cyber & Compliance Taskforce</strong>.
+        Styr virksomhedens 4 kerneafdelinger, balancér sikkerhed, medarbejderkultur og direktionens opbakning — og veksel jeres point til officielle certificeringstitler!
+      </p>
+
+      <div class="team-input-box">
+        <label for="teamNameInput">Indtast jeres holdnavn / gruppenavn:</label>
+        <input type="text" id="teamNameInput" placeholder="F.eks. CyberVogterne, Gruppe 3, SecOps..." maxlength="32" />
+      </div>
+
+      <div class="intro-features">
+        <div class="intro-feat">
+          <strong>1. Risikovurdering</strong>
+          <span>Puslespil: 3×3 risikomatrix & risikohåndtering</span>
+        </div>
+        <div class="intro-feat">
+          <strong>2. 5 Sikkerhedsområder</strong>
+          <span>Par-de-rigtige: Fysisk, logisk, data, netværk & org.</span>
+        </div>
+        <div class="intro-feat">
+          <strong>3. Awareness-kampagne</strong>
+          <span>Logisk spil: Målret kampagner uden burnout</span>
+        </div>
+        <div class="intro-feat">
+          <strong>4. Governance & GDPR</strong>
+          <span>Få ledelsen med + scor den gyldne GDPR-stjerne</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="padding: 14px 32px; font-size: 1.05rem;" onclick="startGame()">
+        Træd ind i Hovedkvarteret →
+      </button>
+    </section>
+
+    <!-- =========================================================
+         VIEW 1: HQ CAMPUS OVERVIEW (4 SECTORS + GDPR VAULT)
+         ========================================================= -->
+    <main id="viewHQ" class="hidden" style="display: flex; flex-direction: column; gap: 18px;">
+      <div class="hq-header-bar">
+        <div>
+          <h2 style="font-size: 1.25rem; font-weight: 700;">Virksomhedsoversigt — NordicCorp Hovedkvarter</h2>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">Vælg en afdeling for at løse opgaver og styrke virksomhedens samlede modstandskraft.</p>
+        </div>
+        <div class="hq-ticker">
+          <span class="pulse-dot"></span>
+          <span id="hqLiveFeed">Driftstatus: Alle 4 afdelinger afventer sikkerhedstjek.</span>
+        </div>
+      </div>
+
+      <div class="hq-campus-grid">
+        <!-- BANE 1 -->
+        <div class="sector-card" id="cardLevel1" style="--sector-color: #38bdf8;" onclick="openStage(1)">
+          <div class="sector-top">
+            <div class="sector-meta">
+              <span class="sector-tag">Bane 1 • Analyse & Puslespil</span>
+              <h3 class="sector-title">Risikovurdering & Håndtering</h3>
+              <p class="sector-desc">Placér trusler i virksomhedens 3×3 risikomatrix (Sandsynlighed × Konsekvens) og vælg den rette håndteringsstrategi.</p>
+            </div>
+            <div class="sector-illustration">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.8">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <path d="M14 17.5h7M17.5 14v7" stroke="#fbbf24"/>
+              </svg>
+            </div>
+          </div>
+          <div class="sector-footer">
+            <span class="status-chip" id="statusLevel1">Ikke gennemført</span>
+            <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">Åbn Risikorådet →</button>
+          </div>
+        </div>
+
+        <!-- BANE 2 -->
+        <div class="sector-card" id="cardLevel2" style="--sector-color: #10b981;" onclick="openStage(2)">
+          <div class="sector-top">
+            <div class="sector-meta">
+              <span class="sector-tag">Bane 2 • Par-de-rigtige</span>
+              <h3 class="sector-title">De 5 Sikkerhedsområder</h3>
+              <p class="sector-desc">Kobl konkrete tiltag til fysisk, logisk, data-, netværks- og organisatorisk sikkerhed i driften.</p>
+            </div>
+            <div class="sector-illustration">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="1.8">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <path d="M9 12l2 2 4-4" stroke="#fbbf24"/>
+              </svg>
+            </div>
+          </div>
+          <div class="sector-footer">
+            <span class="status-chip" id="statusLevel2">Ikke gennemført</span>
+            <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">Gå til Sikkerhedscenter →</button>
+          </div>
+        </div>
+
+        <!-- BANE 3 -->
+        <div class="sector-card" id="cardLevel3" style="--sector-color: #f59e0b;" onclick="openStage(3)">
+          <div class="sector-top">
+            <div class="sector-meta">
+              <span class="sector-tag">Bane 3 • Logisk Ressourcespil</span>
+              <h3 class="sector-title">Awareness-kampagner</h3>
+              <p class="sector-desc">Allokér kampagnevirkemidler til de rette afdelinger under fast budget — bekæmp phishing uden træthed.</p>
+            </div>
+            <div class="sector-illustration">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="1.8">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                <circle cx="18" cy="5" r="3" fill="#38bdf8" stroke="none"/>
+              </svg>
+            </div>
+          </div>
+          <div class="sector-footer">
+            <span class="status-chip" id="statusLevel3">Ikke gennemført</span>
+            <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">Planlæg Kampagne →</button>
+          </div>
+        </div>
+
+        <!-- BANE 4 -->
+        <div class="sector-card" id="cardLevel4" style="--sector-color: #a855f7;" onclick="openStage(4)">
+          <div class="sector-top">
+            <div class="sector-meta">
+              <span class="sector-tag">Bane 4 • Direktion & Beslutning</span>
+              <h3 class="sector-title">Governance: Få ledelsen med</h3>
+              <p class="sector-desc">Overbevis bestyrelsen, forankr sikkerhed i topledelsen og styr budgettet sikkert gennem kritiske beslutninger.</p>
+            </div>
+            <div class="sector-illustration">
+              <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#a855f7" stroke-width="1.8">
+                <path d="M3 21h18M5 21V7l7-4 7 4v14"/>
+                <path d="M9 21v-6h6v6" stroke="#fbbf24"/>
+              </svg>
+            </div>
+          </div>
+          <div class="sector-footer">
+            <span class="status-chip" id="statusLevel4">Ikke gennemført</span>
+            <button class="btn btn-secondary" style="padding: 8px 14px; font-size: 0.84rem;">Træd ind i Direktionen →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GDPR & DIPLOMA VAULT BAR -->
+      <div class="gdpr-vault-bar">
+        <div class="gdpr-vault-info">
+          <div class="gdpr-icon-box">★</div>
+          <div>
+            <h3 style="font-size: 1.1rem; font-weight: 700;">GDPR-Compliance & Titel-børs</h3>
+            <p style="font-size: 0.86rem; color: var(--text-muted);" id="gdprBarSubtext">
+              Gennemfør GDPR-quizzen for at optjene den gyldne <strong>GDPR-stjerne</strong>, og veksel jeres point til jeres officielle titel.
+            </p>
+          </div>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+          <button class="btn btn-primary" onclick="openStage(5)">Tag GDPR-Quizzen ★</button>
+          <button class="btn btn-gold" onclick="openStage(6)">Veksel Point & Se Diplom</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- =========================================================
+         VIEW 2: STAGE 1 — RISK MATRIX & HANDLING PUZZLE
+         ========================================================= -->
+    <section id="stage1" class="stage-container hidden">
+      <div class="stage-topbar">
+        <div class="stage-heading">
+          <h2>Bane 1: Risikovurdering & Risikohåndtering</h2>
+          <p>Trin 1: Vælg risikoniveau i matrixen (Sandsynlighed × Konsekvens). Trin 2: Vælg den bedste risikohåndtering.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="backToHQ()">← Tilbage til Hovedkvarteret</button>
+      </div>
+
+      <div id="l1Feedback"></div>
+
+      <div class="risk-layout">
+        <!-- Left: Current Scenario & Strategy Buttons -->
+        <div class="scenario-panel">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span class="scenario-chip" id="l1ProgressChip">Scenarie 1 af 4</span>
+            <span style="font-size: 0.82rem; color: var(--text-muted);" id="l1StepScore">Optjent i bane: 0 pt</span>
+          </div>
+
+          <div>
+            <h3 id="l1Title" style="font-size: 1.15rem; margin-bottom: 6px;">Indlæser scenarie...</h3>
+            <p id="l1Desc" style="color: var(--text-muted); font-size: 0.92rem;"></p>
+          </div>
+
+          <div>
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase;">
+              2. Vælg risikohåndteringsstrategi:
+            </div>
+            <div class="strategy-grid" id="l1StrategyGrid">
+              <button class="strategy-btn" data-strat="reducere" onclick="selectL1Strategy('reducere')">
+                <strong>Reducere (Mitigere)</strong>
+                <span>Indfør tekniske eller organisatoriske kontroller</span>
+              </button>
+              <button class="strategy-btn" data-strat="undgaa" onclick="selectL1Strategy('undgaa')">
+                <strong>Undgå (Eliminere)</strong>
+                <span>Stop aktiviteten helt, så risikoen forsvinder</span>
+              </button>
+              <button class="strategy-btn" data-strat="overfoere" onclick="selectL1Strategy('overfoere')">
+                <strong>Overføre (Transferere)</strong>
+                <span>Placér ansvaret via forsikring eller databehandler</span>
+              </button>
+              <button class="strategy-btn" data-strat="acceptere" onclick="selectL1Strategy('acceptere')">
+                <strong>Acceptere</strong>
+                <span>Risikoen er minimal og dyrere at sikre end tabet</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="btn btn-primary" id="l1SubmitBtn" onclick="submitL1Answer()">Bekræft Risikovurdering</button>
+        </div>
+
+        <!-- Right: 3x3 Interactive Risk Matrix -->
+        <div class="matrix-wrapper">
+          <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
+            1. Placér scenariet i 3×3 Risikomatrixen:
+          </div>
+
+          <div class="matrix-grid-container">
+            <div class="matrix-y-label">SANDSYNLIGHED (Lav → Høj)</div>
+            <!-- Row 3: High Probability -->
+            <div class="matrix-cell risk-med" data-cell="3-1" onclick="selectL1Cell('3-1')">Middel<br><small>Høj S × Lav K</small></div>
+            <div class="matrix-cell risk-high" data-cell="3-2" onclick="selectL1Cell('3-2')">Høj<br><small>Høj S × Middel K</small></div>
+            <div class="matrix-cell risk-high" data-cell="3-3" onclick="selectL1Cell('3-3')">Kritisk<br><small>Høj S × Høj K</small></div>
+
+            <div></div>
+            <!-- Row 2: Medium Probability -->
+            <div class="matrix-cell risk-low" data-cell="2-1" onclick="selectL1Cell('2-1')">Lav<br><small>Middel S × Lav K</small></div>
+            <div class="matrix-cell risk-med" data-cell="2-2" onclick="selectL1Cell('2-2')">Middel<br><small>Middel S × Middel K</small></div>
+            <div class="matrix-cell risk-high" data-cell="2-3" onclick="selectL1Cell('2-3')">Høj<br><small>Middel S × Høj K</small></div>
+
+            <div></div>
+            <!-- Row 1: Low Probability -->
+            <div class="matrix-cell risk-low" data-cell="1-1" onclick="selectL1Cell('1-1')">Minimal<br><small>Lav S × Lav K</small></div>
+            <div class="matrix-cell risk-low" data-cell="1-2" onclick="selectL1Cell('1-2')">Lav<br><small>Lav S × Middel K</small></div>
+            <div class="matrix-cell risk-med" data-cell="1-3" onclick="selectL1Cell('1-3')">Middel<br><small>Lav S × Høj K</small></div>
+          </div>
+
+          <div class="matrix-x-labels">
+            <div></div>
+            <div>Lav Konsekvens</div>
+            <div>Middel Konsekvens</div>
+            <div>Høj Konsekvens</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 3: STAGE 2 — 5 SECURITY DOMAINS MATCHING GAME
+         ========================================================= -->
+    <section id="stage2" class="stage-container hidden">
+      <div class="stage-topbar">
+        <div class="stage-heading">
+          <h2>Bane 2: De 5 Sikkerhedsområder (Par-de-rigtige)</h2>
+          <p>Klik først på et sikkerhedstiltag nederst, og klik derefter på det rigtige sikkerhedsområde øverst.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="backToHQ()">← Tilbage til Hovedkvarteret</button>
+      </div>
+
+      <div id="l2Feedback"></div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.88rem; color: var(--text-muted);">
+        <span>Matchede tiltag: <strong id="l2MatchedCount" style="color: var(--text-main);">0 / 10</strong></span>
+        <span>Combo-streak: <strong id="l2Combo" style="color: var(--gold);">0x</strong></span>
+      </div>
+
+      <!-- 5 Domain Buckets -->
+      <div class="domains-grid" id="l2DomainsGrid"></div>
+
+      <!-- Unmatched Measures Pool -->
+      <div>
+        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+          Sikkerhedstiltag & kontroller (Vælg et kort):
+        </div>
+        <div class="cards-pool" id="l2CardsPool"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 4: STAGE 3 — AWARENESS CAMPAIGNS (LOGIC & RESOURCE)
+         ========================================================= -->
+    <section id="stage3" class="stage-container hidden">
+      <div class="stage-topbar">
+        <div class="stage-heading">
+          <h2>Bane 3: Awareness-kampagner (Logisk Allokering)</h2>
+          <p>Vælg et kampagnevirkemiddel og klik på den afdeling, der har størst behov for netop den indsats. Hold jer inden for budgettet!</p>
+        </div>
+        <button class="btn btn-secondary" onclick="backToHQ()">← Tilbage til Hovedkvarteret</button>
+      </div>
+
+      <div id="l3Feedback"></div>
+
+      <div class="campaign-toolbar">
+        <div>
+          <div style="font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700;">Tilgængeligt Kampagnebudget</div>
+          <div style="font-size: 1.25rem; font-weight: 800; color: var(--accent-green);" id="l3BudgetDisplay">100.000 kr.</div>
+        </div>
+        <div style="font-size: 0.85rem; color: var(--text-muted); max-width: 440px;">
+          <strong>Logisk regel:</strong> Hver afdeling har en specifik sårbarhed. Matcher I det præcise virkemiddel, stiger awareness maksimalt uden overbelastning.
+        </div>
+        <button class="btn btn-primary" onclick="evaluateL3Campaign()">Kør Kampagnen & Mål Effekt</button>
+      </div>
+
+      <div>
+        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+          1. Vælg kampagnevirkemiddel:
+        </div>
+        <div class="tactic-pills" id="l3TacticsPool"></div>
+      </div>
+
+      <div>
+        <div style="font-size: 0.82rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">
+          2. Klik på en afdeling for at tildele virkemidlet:
+        </div>
+        <div class="dept-grid" id="l3DeptGrid"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 5: STAGE 4 — GOVERNANCE (BOARDROOM SIMULATION)
+         ========================================================= -->
+    <section id="stage4" class="stage-container hidden">
+      <div class="stage-topbar">
+        <div class="stage-heading">
+          <h2>Bane 4: Governance — Få ledelsen med</h2>
+          <p>I sidder i direktionslokalet. Træf strategiske beslutninger der forankrer IT-sikkerhed i ledelsen og overholder NIS2/bestyrelsesansvar.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="backToHQ()">← Tilbage til Hovedkvarteret</button>
+      </div>
+
+      <div id="l4Feedback"></div>
+
+      <div class="boardroom-stage">
+        <div class="board-stats-row">
+          <div class="board-stat">
+            <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase;">Direktionsmøde</div>
+            <div style="font-size: 1.15rem; font-weight: 700;" id="l4RoundLabel">Dagsorden 1 af 3</div>
+          </div>
+          <div class="board-stat">
+            <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase;">Ledelsens Opbakning</div>
+            <div style="font-size: 1.15rem; font-weight: 700; color: var(--accent-purple);" id="l4SupportLabel">45%</div>
+          </div>
+          <div class="board-stat">
+            <div style="font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase;">IT-Sikkerhedsbudget</div>
+            <div style="font-size: 1.15rem; font-weight: 700; color: var(--accent-green);" id="l4BudgetLabel">500.000 kr.</div>
+          </div>
+        </div>
+
+        <div style="background: rgba(15, 23, 42, 0.75); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border-subtle);">
+          <div style="font-size: 0.78rem; color: var(--gold); font-weight: 700; text-transform: uppercase; margin-bottom: 4px;" id="l4Speaker">Direktøren siger:</div>
+          <h3 id="l4PromptTitle" style="font-size: 1.15rem; margin-bottom: 8px;"></h3>
+          <p id="l4PromptDesc" style="color: var(--text-muted); font-size: 0.94rem;"></p>
+        </div>
+
+        <div class="board-choices" id="l4Choices"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 6: GDPR QUIZ (BONUS STAR CHALLENGE)
+         ========================================================= -->
+    <section id="stage5" class="stage-container hidden">
+      <div class="stage-topbar">
+        <div class="stage-heading">
+          <h2>GDPR-Udfordringen ★ (Persondataforordningen)</h2>
+          <p>Svar rigtigt på mindst 4 ud af 5 GDPR-spørgsmål for at låse op for den gyldne <strong>GDPR-stjerne</strong> på jeres diplom!</p>
+        </div>
+        <button class="btn btn-secondary" onclick="backToHQ()">← Tilbage til Hovedkvarteret</button>
+      </div>
+
+      <div id="l5Feedback"></div>
+
+      <div class="boardroom-stage">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <span class="scenario-chip" id="l5Progress">Spørgsmål 1 af 5</span>
+          <span style="font-size: 0.88rem; color: var(--gold); font-weight: 700;" id="l5CorrectCount">Rigtige: 0 / 5</span>
+        </div>
+
+        <h3 id="l5Question" style="font-size: 1.2rem;"></h3>
+        <div class="quiz-options" id="l5Options"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         VIEW 7: TITLE EXCHANGE & DIPLOMA
+         ========================================================= -->
+    <section id="stage6" class="stage-container hidden">
+      <div class="stage-topbar">
+        <div class="stage-heading">
+          <h2>Titel-børs & Officielt Virksomhedsdiplom</h2>
+          <p>Veksel jeres optjente point til jeres officielle sikkerhedstitel og se jeres samlede resultat.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="backToHQ()">← Tilbage til Hovedkvarteret</button>
+      </div>
+
+      <div class="diploma-wrapper">
+        <!-- Left: Point-to-Title Exchange -->
+        <div class="exchange-box">
+          <h3 style="font-size: 1.15rem;">Veksel Point til Titel</h3>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            I har i alt <strong style="color: var(--gold);" id="exTotalPoints">0</strong> point. Klik på den højeste titel, jeres point rækker til, for at indløse den til diplomet!
+          </p>
+
+          <div class="title-tier-card" id="tierNovice">
+            <div>
+              <strong style="color: #93c5fd; font-size: 1rem;">IT-security novice</strong>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Kræver: 0+ point (Grundlæggende forståelse)</div>
+            </div>
+            <button class="btn btn-secondary" onclick="claimTitle('IT-security novice', 0)">Veksel</button>
+          </div>
+
+          <div class="title-tier-card" id="tierPro">
+            <div>
+              <strong style="color: #34d399; font-size: 1rem;">IT-security professionel</strong>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Kræver: 450+ point (Solid drifts- og risikostyring)</div>
+            </div>
+            <button class="btn btn-secondary" onclick="claimTitle('IT-security professionel', 450)">Veksel</button>
+          </div>
+
+          <div class="title-tier-card" id="tierMaster">
+            <div>
+              <strong style="color: var(--gold); font-size: 1rem;">IT-security master</strong>
+              <div style="font-size: 0.8rem; color: var(--text-muted);">Kræver: 800+ point (Strategisk cyber-ekspertise)</div>
+            </div>
+            <button class="btn btn-gold" onclick="claimTitle('IT-security master', 800)">Veksel</button>
+          </div>
+
+          <div style="margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.84rem; color: var(--text-muted);">Vil I prøve igen og slå rekorden?</span>
+            <button class="btn btn-secondary" onclick="resetEntireGame()">Nulstil Spil</button>
+          </div>
+        </div>
+
+        <!-- Right: Official Diploma -->
+        <div class="diploma-certificate">
+          <div style="font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 6px;">
+            NORDICCORP HQ • CERTIFICERING
+          </div>
+          <h2 style="font-size: 1.65rem; font-weight: 800; margin-bottom: 10px;">Kompetencebevis</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">Dette diplom tildeles hermed gruppen</p>
+          <div style="font-size: 1.55rem; font-weight: 800; color: var(--brand-primary); margin: 10px 0;" id="dipTeamName">Holdnavn</div>
+          <p style="color: var(--text-muted); font-size: 0.9rem;">for gennemførelse af virksomhedens sikkerheds- og governance-simulation med titlen:</p>
+
+          <div style="margin: 16px auto; padding: 12px 20px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 12px; max-width: 340px;">
+            <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted);">Opnået Titel</div>
+            <div style="font-size: 1.3rem; font-weight: 800; color: #fff;" id="dipTitle">IT-security novice</div>
+          </div>
+
+          <div style="display: flex; justify-content: center; gap: 20px; margin-top: 12px; font-size: 0.88rem; color: var(--text-muted);">
+            <span>Point: <strong style="color: var(--gold);" id="dipPoints">0</strong></span>
+            <span>Baner: <strong style="color: #fff;" id="dipLevels">0/4</strong></span>
+          </div>
+
+          <div id="dipGdprBadgeContainer"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    /* =====================================================================
+       GLOBAL GAME STATE
+       ===================================================================== */
+    const state = {
+      teamName: "CyberTaskforce",
+      score: 0,
+      security: 50,
+      governance: 45,
+      awareness: 40,
+      completed: { 1: false, 2: false, 3: false, 4: false },
+      gdprPassed: false,
+      gdprScore: 0,
+      claimedTitle: null
+    };
+
+    /* =====================================================================
+       GAME DATA (DANISH CURRICULUM ALIGNED)
+       ===================================================================== */
+    // BANE 1: RISIKOVURDERING & RISIKOHÅNDTERING
+    const l1Scenarios = [
+      {
+        title: "Manglende offline/immutable backup af kundedatabase",
+        desc: "Virksomhedens vigtigste kundedatabase tages der kun backup af på samme netværksdrev som produktionsserveren. Ransomware rammer ofte virksomheder i branchen, og tab af databasen vil lamme hele driften.",
+        correctCell: "3-3", // Høj sandsynlighed x Høj konsekvens
+        correctStrategy: "reducere",
+        explanation: "Høj sandsynlighed × Høj konsekvens (Kritisk). Vi kan ikke undgå at have kundedata, så vi skal REDUCERE risikoen med 3-2-1 backup og offline/immutable kopier."
+      },
+      {
+        title: "Planlagt brug af usikret offentligt Wi-Fi på salgskonference",
+        desc: "Salgsafdelingen vil logge direkte på virksomhedens ERP-system via et åbent hotel-Wi-Fi uden VPN. Risikoen for opsnapning af loginoplysninger er høj, og konsekvensen er alvorlig.",
+        correctCell: "3-2", // Høj sandsynlighed x Middel konsekvens
+        correctStrategy: "undgaa",
+        explanation: "Høj sandsynlighed × Middel konsekvens. Den sikreste løsning her er at UNDGÅ aktiviteten (forbyde åbent Wi-Fi til ERP) eller tvinge trafikken gennem mobilhotspot/VPN."
+      },
+      {
+        title: "Drift af ny betalingsportal med høj økonomisk tabrisiko",
+        desc: "NordicCorp lancerer en ny e-handelsløsning. Selvom sikkerheden er god (lav sandsynlighed for brud), vil et eventuelt datalæk eller nedbrud medføre enorme erstatningskrav (høj konsekvens).",
+        correctCell: "1-3", // Lav sandsynlighed x Høj konsekvens
+        correctStrategy: "overfoere",
+        explanation: "Lav sandsynlighed × Høj konsekvens. Her kombinerer man god sikkerhed med at OVERFØRE den økonomiske restrisiko via en cyberforsikring og en godkendt betalingsudbyder."
+      },
+      {
+        title: "Slidte musemåtter og mindre ridser på mødelokaleskærme",
+        desc: "En intern gennemgang viser, at flere mødelokaler har ældre HDMI-kabler, som en sjælden gang flimrer. Det udgør ingen datasikkerhedsrisiko og har minimal driftskonsekvens.",
+        correctCell: "1-1", // Lav sandsynlighed x Lav konsekvens
+        correctStrategy: "acceptere",
+        explanation: "Lav sandsynlighed × Lav konsekvens (Minimal). Omkostningen ved at udskifte alt med det samme overstiger gevinsten — derfor vælger man at ACCEPTERE risikoen."
+      }
+    ];
+
+    // BANE 2: DE 5 SIKKERHEDSOMRÅDER
+    const l2Domains = [
+      { id: "fysisk", title: "Fysisk sikkerhed", icon: "🏢", desc: "Adgangskontrol, låste serverrum, alarmer & overvågning" },
+      { id: "logisk", title: "Logisk sikkerhed", icon: "🔐", desc: "MFA, brugerrettigheder, firewalls & antivirus" },
+      { id: "data", title: "Datasikkerhed", icon: "💾", desc: "Kryptering, backup, klassificering & dataminimering" },
+      { id: "netvaerk", title: "Netværkssikkerhed", icon: "🌐", desc: "VPN, netværkssegmentering & IDS/IPS" },
+      { id: "org", title: "Organisatorisk sikkerhed", icon: "📋", desc: "Sikkerhedspolitikker, beredskabsplaner & ansvar" }
+    ];
+
+    const l2Measures = [
+      { id: "m1", text: "Biometrisk adgangskort til serverrummet", domain: "fysisk" },
+      { id: "m2", text: "Videoovervågning ved vareindlevering", domain: "fysisk" },
+      { id: "m3", text: "Tofaktorgodkendelse (MFA) på alle konti", domain: "logisk" },
+      { id: "m4", text: "Mindste privilegiums princip (IAM-rettigheder)", domain: "logisk" },
+      { id: "m5", text: "AES-256 kryptering af bærbare computere", domain: "data" },
+      { id: "m6", text: "Automatiseret natlig offline backup", domain: "data" },
+      { id: "m7", text: "Opdeling af gæste-Wi-Fi og internt VLAN", domain: "netvaerk" },
+      { id: "m8", text: "Krypteret VPN-tunnel ved hjemmearbejde", domain: "netvaerk" },
+      { id: "m9", text: "Beredskabsplan ved cyberangreb (Incident Response)", domain: "org" },
+      { id: "m10", text: "Skriftlig IT-sikkerhedspolitik for alle ansatte", domain: "org" }
+    ];
+
+    // BANE 3: AWARENESS-KAMPAGNER
+    const l3Tactics = [
+      { id: "phishing", name: "Phishing-simulation & Falske Fakturaer", cost: 30000, desc: "Træner spot af svindelmails og falske betalingsanmodninger" },
+      { id: "cleanDesk", name: "Clean Desk & Besøgs-tjekliste", cost: 15000, desc: "Forebygger tailgating, glemte papirer og ulåste skærme" },
+      { id: "microLearn", name: "5-min. Mikro-læring om Datasikkerhed på farten", cost: 25000, desc: "Korte videoer om sikker fildeling, USB og offentlige steder" },
+      { id: "devSec", name: "Sikker Kodning & Hemmelighedshåndtering (API-keys)", cost: 30000, desc: "Forhindrer læk af adgangsnøgler og sårbarheder i kode" }
+    ];
+
+    const l3Departments = [
+      {
+        id: "oekonomi",
+        name: "Økonomi & Bogholderi",
+        issue: "Modtager dagligt mange fakturaer og er hovedmål for CEO-fraud.",
+        bestTactic: "phishing",
+        assigned: null
+      },
+      {
+        id: "reception",
+        name: "Reception & Kontor",
+        issue: "Mange gæster kommer ind ad døren, og fortrolige papirer ligger fremme.",
+        bestTactic: "cleanDesk",
+        assigned: null
+      },
+      {
+        id: "salg",
+        name: "Salg & Konsulenter",
+        issue: "Arbejder ofte på tog, hoteller og sender kundetilbud på farten.",
+        bestTactic: "microLearn",
+        assigned: null
+      },
+      {
+        id: "it",
+        name: "IT & Udvikling",
+        issue: "Bygger nye cloud-tjenester og håndterer følsomme systemnøgler.",
+        bestTactic: "devSec",
+        assigned: null
+      }
+    ];
+
+    // BANE 4: GOVERNANCE SIMULATION
+    const l4Rounds = [
+      {
+        speaker: "Administrerende Direktør (CEO)",
+        title: "Dagsorden 1: Hvem ejer egentlig ansvaret for IT-sikkerheden?",
+        desc: "Bestyrelsen mener, at IT-sikkerhed udelukkende er IT-afdelingens tekniske problem. Hvad fremlægger I på mødet?",
+        choices: [
+          {
+            title: "Forankr ansvaret i topledelsen (NIS2 & Governance)",
+            meta: "Kostpris: 100.000 kr. • Styrker Ledelse & Sikkerhed markant",
+            cost: 100000,
+            govDelta: 22,
+            secDelta: 12,
+            points: 100,
+            feedback: "Stærkt! I forklarer direktionen, at under moderne governance og NIS2 har ledelsen det øverste juridiske og strategiske ansvar."
+          },
+          {
+            title: "Lad IT-chefen håndtere det alene uden bestyrelsesinvolvering",
+            meta: "Kostpris: 0 kr. • Svækker Ledelsens Opbakning",
+            cost: 0,
+            govDelta: -15,
+            secDelta: -5,
+            points: 20,
+            feedback: "Uden ledelsens forankring mangler sikkerhedsarbejdet mandat på tværs af virksomheden."
+          },
+          {
+            title: "Køb et dyrt overvågningssystem uden at ændre arbejdsgange",
+            meta: "Kostpris: 250.000 kr. • Høj udgift, begrænset governance-effekt",
+            cost: 250000,
+            govDelta: 5,
+            secDelta: 8,
+            points: 50,
+            feedback: "Teknologi alene skaber ikke god governance. Bestyrelsen savner stadig klare roller og rapportering."
+          }
+        ]
+      },
+      {
+        speaker: "Økonomidirektør (CFO)",
+        title: "Dagsorden 2: Hvordan måler og rapporterer vi sikkerhed til bestyrelsen?",
+        desc: "CFO'en forstår ikke tekniske logfiler og vil vide, hvordan I dokumenterer værdien af sikkerhedsinvesteringerne.",
+        choices: [
+          {
+            title: "Indfør forretningsnære KPI'er & kvartalsvis risikorapport",
+            meta: "Kostpris: 100.000 kr. • Høj tillid fra direktionen",
+            cost: 100000,
+            govDelta: 20,
+            secDelta: 10,
+            points: 100,
+            feedback: "Fremragende! Ved at oversætte cyberrisici til forretningskonsekvenser og KPI'er får I fast opbakning."
+          },
+          {
+            title: "Send 400 siders rå firewall-logs til direktionen hver måned",
+            meta: "Kostpris: 20.000 kr. • Skaber forvirring i ledelsen",
+            cost: 20000,
+            govDelta: -10,
+            secDelta: 0,
+            points: 25,
+            feedback: "Direktionen drukner i tekniske detaljer og mister overblikket over de reelle forretningsrisici."
+          },
+          {
+            title: "Gennemfør en årlig ledelsesøvelse (Tabletop Crisis Simulation)",
+            meta: "Kostpris: 150.000 kr. • Giver ledelsen konkret kriseerfaring",
+            cost: 150000,
+            govDelta: 18,
+            secDelta: 12,
+            points: 90,
+            feedback: "Når direktionen selv prøver at træffe beslutninger under et simuleret angreb, stiger forståelsen markant!"
+          }
+        ]
+      },
+      {
+        speaker: "Bestyrelsesformanden",
+        title: "Dagsorden 3: Sikkerhedskultur fra toppen (Tone from the Top)",
+        desc: "En direktør beder om at blive fritaget for tofaktorgodkendelse (MFA), fordi det er 'besværligt på rejser'. Hvad beslutter I?",
+        choices: [
+          {
+            title: "Ingen undtagelser: Ledelsen går forrest som rollemodeller",
+            meta: "Kostpris: 50.000 kr. (VIP-support) • Maksimal troværdighed",
+            cost: 50000,
+            govDelta: 18,
+            secDelta: 15,
+            points: 100,
+            feedback: "Spot on! Topledelsen er det mest attraktive mål for angribere (whaling). Når ledelsen følger reglerne, følger resten af virksomheden med."
+          },
+          {
+            title: "Giv direktionen en hemmelig undtagelse fra MFA",
+            meta: "Kostpris: 0 kr. • Kritisk sårbarhed & dårlig kultur",
+            cost: 0,
+            govDelta: -12,
+            secDelta: -20,
+            points: 10,
+            feedback: "Farligt! Undtagelser til topledelsen underminerer både sikkerheden og medarbejdernes respekt for reglerne."
+          }
+        ]
+      }
+    ];
+
+    // BANE 5: GDPR QUIZ
+    const gdprQuestions = [
+      {
+        q: "1. Hvad er tidsfristen for at anmelde et alvorligt brud på persondatasikkerheden til Datatilsynet under GDPR?",
+        options: [
+          "Inden for 72 timer efter man er blevet bekendt med bruddet",
+          "Inden for 14 hverdage",
+          "Først ved årsregnskabet",
+          "Kun hvis mere end 10.000 personer er berørt"
+        ],
+        answer: 0,
+        explain: "Korrekt! Efter GDPR artikel 33 skal et databrud anmeldes til Datatilsynet uden unødig forsinkelse og senest inden for 72 timer."
+      },
+      {
+        q: "2. Hvad betyder princippet om 'dataminimering' i GDPR?",
+        options: [
+          "At man kun må indsamle de personoplysninger, der er nødvendige til det specifikke formål",
+          "At alle filer skal komprimeres som ZIP-filer",
+          "At man må gemme alle oplysninger i 10 år for en sikkerheds skyld",
+          "At kun IT-afdelingen må se kundelister"
+        ],
+        answer: 0,
+        explain: "Rigtigt! Dataminimering betyder, at oplysninger skal være tilstrækkelige, relevante og begrænset til, hvad der er nødvendigt."
+      },
+      {
+        q: "3. Hvilken rettighed giver en kunde krav på at få slettet sine personoplysninger, når de ikke længere er nødvendige?",
+        options: [
+          "Retten til at blive glemt (retten til sletning)",
+          "Retten til fri adgang til kildekode",
+          "Retten til datakryptering",
+          "Retten til anonym reklame"
+        ],
+        answer: 0,
+        explain: "Korrekt! GDPR artikel 17 sikrer registrerede 'retten til at blive glemt', når formålet med behandlingen ophører."
+      },
+      {
+        q: "4. Hvad skal være på plads, når NordicCorp bruger en ekstern cloud-leverandør til at opbevare medarbejderdata?",
+        options: [
+          "En skriftlig databehandleraftale (DPA)",
+          "En mundtlig aftale over telefonen",
+          "En tilladelse fra samtlige kunder",
+          "Intet, hvis leverandøren har en flot hjemmeside"
+        ],
+        answer: 0,
+        explain: "Lige præcis! Når en ekstern part behandler persondata på vegne af den dataansvarlige, kræver GDPR en databehandleraftale."
+      },
+      {
+        q: "5. Hvilket af følgende er et gyldigt krav til et samtykke under GDPR?",
+        options: [
+          "Det skal være frivilligt, specifikt, informeret og utvetydigt (aktivt tilvalg)",
+          "Det må gerne være et forudafkrydset felt i en lang handelsbetingelse",
+          "Det må ikke kunne trækkes tilbage igen",
+          "Tavshed fra brugeren gælder som samtykke"
+        ],
+        answer: 0,
+        explain: "Stærkt! Et GDPR-samtykke kræver en aktiv, frivillig og informeret handling og skal være lige så let at trække tilbage som at give."
+      }
+    ];
+
+    /* =====================================================================
+       HUD & NAVIGATION HELPERS
+       ===================================================================== */
+    function clamp(val, min, max) {
+      return Math.max(min, Math.min(max, val));
+    }
+
+    function updateHUD() {
+      document.getElementById("hudTeamName").textContent = "Hold: " + state.teamName;
+      document.getElementById("kpiScoreVal").textContent = state.score;
+
+      state.security = clamp(state.security, 0, 100);
+      state.governance = clamp(state.governance, 0, 100);
+      state.awareness = clamp(state.awareness, 0, 100);
+
+      document.getElementById("kpiSecVal").textContent = state.security + "%";
+      document.getElementById("kpiSecBar").style.width = state.security + "%";
+
+      document.getElementById("kpiGovVal").textContent = state.governance + "%";
+      document.getElementById("kpiGovBar").style.width = state.governance + "%";
+
+      document.getElementById("kpiAwaVal").textContent = state.awareness + "%";
+      document.getElementById("kpiAwaBar").style.width = state.awareness + "%";
+
+      // Auto-suggest current rank in HUD if not manually claimed yet
+      let autoRank = "IT-security novice";
+      if (state.score >= 800) autoRank = "IT-security master";
+      else if (state.score >= 450) autoRank = "IT-security professionel";
+
+      const displayRank = state.claimedTitle || autoRank;
+      document.getElementById("hudTitleBadge").textContent = "Niveau: " + displayRank;
+      document.getElementById("hudGdprStar").textContent = state.gdprPassed ? "★ GDPR-Stjerne" : "☆ Ingen GDPR-stjerne";
+
+      // Update HQ sector statuses
+      [1, 2, 3, 4].forEach(lvl => {
+        const chip = document.getElementById("statusLevel" + lvl);
+        const card = document.getElementById("cardLevel" + lvl);
+        if (state.completed[lvl]) {
+          chip.textContent = "✓ Gennemført";
+          chip.classList.add("done");
+          card.classList.add("completed");
+        } else {
+          chip.textContent = "Klar til indsats";
+          chip.classList.remove("done");
+          card.classList.remove("completed");
+        }
+      });
+
+      const doneCount = Object.values(state.completed).filter(Boolean).length;
+      if (doneCount === 4 && state.gdprPassed) {
+        document.getElementById("hqLiveFeed").textContent = "Alle 4 afdelinger & GDPR-stjernen er sikret! Klar til diplom.";
+      } else if (doneCount > 0) {
+        document.getElementById("hqLiveFeed").textContent = `Driftstatus: ${doneCount} af 4 afdelinger er nu sikret.`;
+      }
+    }
+
+    function showFeedback(elementId, type, title, text) {
+      const box = document.getElementById(elementId);
+      box.innerHTML = `
+        <div class="feedback-box ${type}">
+          <div style="font-size: 1.2rem;">${type === 'success' ? '✓' : type === 'error' ? '!' : 'ℹ'}</div>
+          <div>
+            <strong style="display:block; margin-bottom:2px;">${title}</strong>
+            <span>${text}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function hideAllViews() {
+      ["viewIntro", "viewHQ", "stage1", "stage2", "stage3", "stage4", "stage5", "stage6"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+    }
+
+    function startGame() {
+      const inputVal = document.getElementById("teamNameInput").value.trim();
+      state.teamName = inputVal || "CyberTaskforce";
+      updateHUD();
+      backToHQ();
+    }
+
+    function backToHQ() {
+      hideAllViews();
+      document.getElementById("viewHQ").classList.remove("hidden");
+      updateHUD();
+    }
+
+    function openStage(stageNum) {
+      hideAllViews();
+      document.getElementById("stage" + stageNum).classList.remove("hidden");
+      if (stageNum === 1) initStage1();
+      if (stageNum === 2) initStage2();
+      if (stageNum === 3) initStage3();
+      if (stageNum === 4) initStage4();
+      if (stageNum === 5) initStage5();
+      if (stageNum === 6) initStage6();
+    }
+
+    /* =====================================================================
+       STAGE 1 LOGIC: RISK MATRIX & HANDLING
+       ===================================================================== */
+    let l1Index = 0;
+    let l1SelectedCell = null;
+    let l1SelectedStrategy = null;
+    let l1Earned = 0;
+
+    function initStage1() {
+      l1Index = 0;
+      l1Earned = 0;
+      document.getElementById("l1Feedback").innerHTML = "";
+      renderL1Scenario();
+    }
+
+    function renderL1Scenario() {
+      l1SelectedCell = null;
+      l1SelectedStrategy = null;
+      document.querySelectorAll(".matrix-cell").forEach(c => c.classList.remove("selected"));
+      document.querySelectorAll(".strategy-btn").forEach(b => b.classList.remove("selected"));
+
+      const item = l1Scenarios[l1Index];
+      document.getElementById("l1ProgressChip").textContent = `Scenarie ${l1Index + 1} af ${l1Scenarios.length}`;
+      document.getElementById("l1StepScore").textContent = `Optjent i bane: ${l1Earned} pt`;
+      document.getElementById("l1Title").textContent = item.title;
+      document.getElementById("l1Desc").textContent = item.desc;
+    }
+
+    function selectL1Cell(cellId) {
+      l1SelectedCell = cellId;
+      document.querySelectorAll(".matrix-cell").forEach(c => {
+        c.classList.toggle("selected", c.dataset.cell === cellId);
+      });
+    }
+
+    function selectL1Strategy(strat) {
+      l1SelectedStrategy = strat;
+      document.querySelectorAll(".strategy-btn").forEach(b => {
+        b.classList.toggle("selected", b.dataset.strat === strat);
+      });
+    }
+
+    function submitL1Answer() {
+      if (!l1SelectedCell || !l1SelectedStrategy) {
+        showFeedback("l1Feedback", "info", "Mangler valg", "Vælg både et felt i 3×3 risikomatrixen og en risikohåndteringsstrategi.");
+        return;
+      }
+
+      const item = l1Scenarios[l1Index];
+      const cellOk = l1SelectedCell === item.correctCell;
+      const stratOk = l1SelectedStrategy === item.correctStrategy;
+
+      let gained = 0;
+      if (cellOk && stratOk) {
+        gained = 75;
+        state.security += 5;
+        showFeedback("l1Feedback", "success", "Fuldt træf! (+75 point)", item.explanation);
+      } else if (cellOk || stratOk) {
+        gained = 35;
+        state.security += 2;
+        showFeedback("l1Feedback", "info", "Delvist rigtigt (+35 point)", item.explanation);
+      } else {
+        gained = 10;
+        showFeedback("l1Feedback", "error", "Ikke helt ramt (+10 point for forsøg)", item.explanation);
+      }
+
+      l1Earned += gained;
+      state.score += gained;
+      updateHUD();
+
+      l1Index++;
+      if (l1Index < l1Scenarios.length) {
+        renderL1Scenario();
+      } else {
+        state.completed[1] = true;
+        updateHUD();
+        showFeedback("l1Feedback", "success", `Risikorådet gennemført! (${l1Earned} point optjent)`, "Alle 4 risikoscenarier er vurderet. I kan nu vende tilbage til hovedkvarteret.");
+        document.getElementById("l1SubmitBtn").disabled = true;
+      }
+    }
+
+    /* =====================================================================
+       STAGE 2 LOGIC: 5 SECURITY DOMAINS MATCHING
+       ===================================================================== */
+    let l2SelectedMeasureId = null;
+    let l2MatchedIds = new Set();
+    let l2Combo = 0;
+
+    function initStage2() {
+      l2SelectedMeasureId = null;
+      l2MatchedIds = new Set();
+      l2Combo = 0;
+      document.getElementById("l2Feedback").innerHTML = "";
+      renderL2Board();
+    }
+
+    function renderL2Board() {
+      document.getElementById("l2MatchedCount").textContent = `${l2MatchedIds.size} / ${l2Measures.length}`;
+      document.getElementById("l2Combo").textContent = `${l2Combo}x`;
+
+      // Render 5 Domain Buckets
+      const domainsGrid = document.getElementById("l2DomainsGrid");
+      domainsGrid.innerHTML = l2Domains.map(dom => {
+        const matchedHere = l2Measures.filter(m => m.domain === dom.id && l2MatchedIds.has(m.id));
+        return `
+          <div class="domain-bucket ${l2SelectedMeasureId ? 'active-target' : ''}" onclick="assignMeasureToDomain('${dom.id}')">
+            <h4><span>${dom.icon}</span> ${dom.title}</h4>
+            <p>${dom.desc}</p>
+            <div class="matched-tags">
+              ${matchedHere.map(m => `<span class="matched-tag">✓ ${m.text}</span>`).join("")}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Render Remaining Measure Cards
+      const pool = document.getElementById("l2CardsPool");
+      const remaining = l2Measures.filter(m => !l2MatchedIds.has(m.id));
+      if (remaining.length === 0) {
+        pool.innerHTML = `<div style="color: var(--accent-green); font-weight: 700;">Alle 10 sikkerhedstiltag er placeret korrekt!</div>`;
+        return;
+      }
+
+      pool.innerHTML = remaining.map(m => `
+        <div class="measure-card ${l2SelectedMeasureId === m.id ? 'selected' : ''}" onclick="selectL2Measure('${m.id}')">
+          <span>${m.text}</span>
+          <span style="color: var(--brand-primary);">→</span>
+        </div>
+      `).join("");
+    }
+
+    function selectL2Measure(measureId) {
+      l2SelectedMeasureId = measureId;
+      renderL2Board();
+    }
+
+    function assignMeasureToDomain(domainId) {
+      if (!l2SelectedMeasureId) {
+        showFeedback("l2Feedback", "info", "Vælg et kort først", "Klik på et af sikkerhedstiltagene nederst, før du klikker på et sikkerhedsområde.");
+        return;
+      }
+
+      const measure = l2Measures.find(m => m.id === l2SelectedMeasureId);
+      if (measure.domain === domainId) {
+        l2MatchedIds.add(measure.id);
+        l2Combo++;
+        const pts = 25 + Math.min(l2Combo * 5, 25);
+        state.score += pts;
+        state.security += 2;
+        showFeedback("l2Feedback", "success", `Korrekt match! (+${pts} point • ${l2Combo}x combo)`, `"${measure.text}" hører under ${l2Domains.find(d => d.id === domainId).title}.`);
+      } else {
+        l2Combo = 0;
+        showFeedback("l2Feedback", "error", "Forkert sikkerhedsområde", `"${measure.text}" passer ikke i denne kategori. Prøv at overveje om tiltaget beskytter bygninger, systemer, data, netværk eller mennesker/regler.`);
+      }
+
+      l2SelectedMeasureId = null;
+      updateHUD();
+      renderL2Board();
+
+      if (l2MatchedIds.size === l2Measures.length) {
+        state.completed[2] = true;
+        updateHUD();
+        showFeedback("l2Feedback", "success", "Alle 5 sikkerhedsområder mestret!", "I har skabt fuldt overblik over virksomhedens forsvarsværker.");
+      }
+    }
+
+    /* =====================================================================
+       STAGE 3 LOGIC: AWARENESS CAMPAIGNS
+       ===================================================================== */
+    let l3SelectedTactic = null;
+    let l3Budget = 100000;
+
+    function initStage3() {
+      l3SelectedTactic = null;
+      l3Budget = 100000;
+      l3Departments.forEach(d => d.assigned = null);
+      document.getElementById("l3Feedback").innerHTML = "";
+      renderL3Board();
+    }
+
+    function renderL3Board() {
+      document.getElementById("l3BudgetDisplay").textContent = l3Budget.toLocaleString("da-DK") + " kr.";
+
+      const tacticsPool = document.getElementById("l3TacticsPool");
+      tacticsPool.innerHTML = l3Tactics.map(t => `
+        <button class="tactic-btn ${l3SelectedTactic === t.id ? 'selected' : ''}" onclick="selectL3Tactic('${t.id}')">
+          <div style="font-weight: 700; font-size: 0.9rem;">${t.name}</div>
+          <div style="font-size: 0.78rem; color: var(--gold); margin: 2px 0;">Pris: ${t.cost.toLocaleString("da-DK")} kr.</div>
+          <div style="font-size: 0.76rem; color: var(--text-muted);">${t.desc}</div>
+        </button>
+      `).join("");
+
+      const deptGrid = document.getElementById("l3DeptGrid");
+      deptGrid.innerHTML = l3Departments.map(d => {
+        const assignedObj = l3Tactics.find(t => t.id === d.assigned);
+        return `
+          <div class="dept-card" onclick="assignL3Tactic('${d.id}')">
+            <div>
+              <h4 style="font-size: 1.02rem; margin-bottom: 4px;">${d.name}</h4>
+              <p style="font-size: 0.84rem; color: var(--text-muted);">${d.issue}</p>
+            </div>
+            <div class="dept-assigned ${assignedObj ? 'filled' : ''}">
+              ${assignedObj ? `Valgt: ${assignedObj.name} (${assignedObj.cost.toLocaleString("da-DK")} kr.)` : "Klik for at tildele valgt kampagne"}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectL3Tactic(tacticId) {
+      l3SelectedTactic = tacticId;
+      renderL3Board();
+    }
+
+    function assignL3Tactic(deptId) {
+      if (!l3SelectedTactic) {
+        showFeedback("l3Feedback", "info", "Vælg et kampagnevirkemiddel", "Klik på et af kampagnevirkemidlerne ovenfor først.");
+        return;
+      }
+
+      const dept = l3Departments.find(d => d.id === deptId);
+      const tactic = l3Tactics.find(t => t.id === l3SelectedTactic);
+
+      // Refund previous if replacing
+      let refund = 0;
+      if (dept.assigned) {
+        const oldTactic = l3Tactics.find(t => t.id === dept.assigned);
+        refund = oldTactic ? oldTactic.cost : 0;
+      }
+
+      if (l3Budget + refund < tactic.cost) {
+        showFeedback("l3Feedback", "error", "Ikke nok budget!", "Dette virkemiddel overstiger jeres resterende kampagnebudget.");
+        return;
+      }
+
+      l3Budget = l3Budget + refund - tactic.cost;
+      dept.assigned = tactic.id;
+      l3SelectedTactic = null;
+      renderL3Board();
+    }
+
+    function evaluateL3Campaign() {
+      const assignedCount = l3Departments.filter(d => d.assigned !== null).length;
+      if (assignedCount < 4) {
+        showFeedback("l3Feedback", "info", "Allokér til alle 4 afdelinger", "Alle 4 afdelinger skal have en målrettet indsats, før kampagnen skydes i gang.");
+        return;
+      }
+
+      let correctMatches = 0;
+      l3Departments.forEach(d => {
+        if (d.assigned === d.bestTactic) correctMatches++;
+      });
+
+      const earned = correctMatches * 65 + 40;
+      state.score += earned;
+      state.awareness += correctMatches * 11;
+      state.completed[3] = true;
+      updateHUD();
+
+      if (correctMatches === 4) {
+        showFeedback("l3Feedback", "success", `Perfekt kampagne! (+${earned} point)`, "Alle 4 afdelinger fik præcis det virkemiddel, der løser deres største hverdagsrisiko — og I holdt budgettet!");
+      } else {
+        showFeedback("l3Feedback", "info", `Kampagne gennemført (${correctMatches}/4 optimale match • +${earned} point)`, "God indsats! I kan altid gå tilbage til hovedkvarteret eller finpudse sammensætningen.");
+      }
+    }
+
+    /* =====================================================================
+       STAGE 4 LOGIC: GOVERNANCE SIMULATION
+       ===================================================================== */
+    let l4RoundIdx = 0;
+    let l4Budget = 500000;
+
+    function initStage4() {
+      l4RoundIdx = 0;
+      l4Budget = 500000;
+      document.getElementById("l4Feedback").innerHTML = "";
+      renderL4Round();
+    }
+
+    function renderL4Round() {
+      document.getElementById("l4RoundLabel").textContent = `Dagsorden ${l4RoundIdx + 1} af ${l4Rounds.length}`;
+      document.getElementById("l4SupportLabel").textContent = state.governance + "%";
+      document.getElementById("l4BudgetLabel").textContent = l4Budget.toLocaleString("da-DK") + " kr.";
+
+      const round = l4Rounds[l4RoundIdx];
+      document.getElementById("l4Speaker").textContent = round.speaker + " siger:";
+      document.getElementById("l4PromptTitle").textContent = round.title;
+      document.getElementById("l4PromptDesc").textContent = round.desc;
+
+      const choicesBox = document.getElementById("l4Choices");
+      choicesBox.innerHTML = round.choices.map((ch, idx) => `
+        <button class="choice-card" onclick="pickL4Choice(${idx})">
+          <strong style="font-size: 0.96rem;">${ch.title}</strong>
+          <span class="choice-meta">${ch.meta}</span>
+        </button>
+      `).join("");
+    }
+
+    function pickL4Choice(choiceIdx) {
+      const round = l4Rounds[l4RoundIdx];
+      const ch = round.choices[choiceIdx];
+
+      if (l4Budget < ch.cost) {
+        showFeedback("l4Feedback", "error", "Budgettet rækker ikke", "Vælg en løsning, der kan holdes inden for direktionens godkendte ramme.");
+        return;
+      }
+
+      l4Budget -= ch.cost;
+      state.governance = clamp(state.governance + ch.govDelta, 0, 100);
+      state.security = clamp(state.security + ch.secDelta, 0, 100);
+      state.score += ch.points;
+      updateHUD();
+
+      const fbType = ch.govDelta > 0 ? "success" : "error";
+      showFeedback("l4Feedback", fbType, `Beslutning truffet (+${ch.points} point)`, ch.feedback);
+
+      l4RoundIdx++;
+      if (l4RoundIdx < l4Rounds.length) {
+        renderL4Round();
+      } else {
+        state.completed[4] = true;
+        updateHUD();
+        document.getElementById("l4SupportLabel").textContent = state.governance + "%";
+        document.getElementById("l4BudgetLabel").textContent = l4Budget.toLocaleString("da-DK") + " kr.";
+        document.getElementById("l4Choices").innerHTML = `
+          <div style="grid-column: 1 / -1; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.4); padding: 16px; border-radius: 12px;">
+            <strong>Bestyrelsesmødet er afsluttet!</strong> Ledelsens opbakning står nu på <strong>${state.governance}%</strong>. Gå tilbage til hovedkvarteret for at tage GDPR-quizzen eller hente jeres diplom.
+          </div>
+        `;
+      }
+    }
+
+    /* =====================================================================
+       STAGE 5 LOGIC: GDPR QUIZ
+       ===================================================================== */
+    let l5Idx = 0;
+    let l5Correct = 0;
+    let l5AnsweredCurrent = false;
+
+    function initStage5() {
+      l5Idx = 0;
+      l5Correct = 0;
+      l5AnsweredCurrent = false;
+      document.getElementById("l5Feedback").innerHTML = "";
+      renderL5Question();
+    }
+
+    function renderL5Question() {
+      l5AnsweredCurrent = false;
+      const item = gdprQuestions[l5Idx];
+      document.getElementById("l5Progress").textContent = `Spørgsmål ${l5Idx + 1} af ${gdprQuestions.length}`;
+      document.getElementById("l5CorrectCount").textContent = `Rigtige: ${l5Correct} / ${gdprQuestions.length}`;
+      document.getElementById("l5Question").textContent = item.q;
+
+      const optBox = document.getElementById("l5Options");
+      optBox.innerHTML = item.options.map((opt, idx) => `
+        <button class="quiz-opt" id="qOpt${idx}" onclick="answerGDPR(${idx})">${opt}</button>
+      `).join("");
+    }
+
+    function answerGDPR(selectedIdx) {
+      if (l5AnsweredCurrent) return;
+      l5AnsweredCurrent = true;
+
+      const item = gdprQuestions[l5Idx];
+      const isRight = selectedIdx === item.answer;
+
+      document.getElementById("qOpt" + item.answer).classList.add("correct");
+      if (!isRight) {
+        document.getElementById("qOpt" + selectedIdx).classList.add("wrong");
+      }
+
+      if (isRight) {
+        l5Correct++;
+        state.score += 50;
+        showFeedback("l5Feedback", "success", "Korrekt! (+50 point)", item.explain);
+      } else {
+        showFeedback("l5Feedback", "error", "Desværre forkert", item.explain);
+      }
+
+      updateHUD();
+      document.getElementById("l5CorrectCount").textContent = `Rigtige: ${l5Correct} / ${gdprQuestions.length}`;
+
+      setTimeout(() => {
+        l5Idx++;
+        if (l5Idx < gdprQuestions.length) {
+          renderL5Question();
+        } else {
+          finishGDPRQuiz();
+        }
+      }, 1500);
+    }
+
+    function finishGDPRQuiz() {
+      state.gdprScore = l5Correct;
+      if (l5Correct >= 4) {
+        state.gdprPassed = true;
+        state.score += 100;
+        showFeedback("l5Feedback", "success", `Tillykke! I har vundet den gyldne GDPR-stjerne ★ (${l5Correct}/5 rigtige + 100 bonuspoint)`, "GDPR-stjernen er nu tilføjet jeres virksomhedsdiplom!");
+      } else {
+        showFeedback("l5Feedback", "info", `GDPR-quiz afsluttet (${l5Correct}/5 rigtige)`, "I skal have mindst 4 rigtige for at låse op for GDPR-stjernen. I kan frit prøve quizzen igen!");
+      }
+      updateHUD();
+      document.getElementById("l5Options").innerHTML = `
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 8px;">
+          <button class="btn btn-gold" onclick="openStage(6)">Gå til Titel-børs & Diplom →</button>
+          <button class="btn btn-secondary" onclick="initStage5()">Prøv GDPR-quizzen igen</button>
+        </div>
+      `;
+    }
+
+    /* =====================================================================
+       STAGE 6 LOGIC: TITLE EXCHANGE & DIPLOMA
+       ===================================================================== */
+    function initStage6() {
+      // Auto-assign highest eligible title if not yet claimed
+      if (!state.claimedTitle) {
+        if (state.score >= 800) state.claimedTitle = "IT-security master";
+        else if (state.score >= 450) state.claimedTitle = "IT-security professionel";
+        else state.claimedTitle = "IT-security novice";
+      }
+      renderDiploma();
+    }
+
+    function claimTitle(titleName, minPoints) {
+      if (state.score < minPoints) {
+        return;
+      }
+      state.claimedTitle = titleName;
+      updateHUD();
+      renderDiploma();
+    }
+
+    function renderDiploma() {
+      document.getElementById("exTotalPoints").textContent = state.score;
+      document.getElementById("dipTeamName").textContent = state.teamName;
+      document.getElementById("dipTitle").textContent = state.claimedTitle || "IT-security novice";
+      document.getElementById("dipPoints").textContent = state.score;
+
+      const doneCount = Object.values(state.completed).filter(Boolean).length;
+      document.getElementById("dipLevels").textContent = `${doneCount} / 4`;
+
+      // Highlight tier cards & enable/disable buttons
+      const tiers = [
+        { id: "tierNovice", name: "IT-security novice", req: 0 },
+        { id: "tierPro", name: "IT-security professionel", req: 450 },
+        { id: "tierMaster", name: "IT-security master", req: 800 }
+      ];
+
+      tiers.forEach(t => {
+        const el = document.getElementById(t.id);
+        const btn = el.querySelector("button");
+        el.classList.toggle("active-tier", state.claimedTitle === t.name);
+        btn.disabled = state.score < t.req;
+        btn.textContent = state.claimedTitle === t.name ? "✓ Aktiv Titel" : (state.score >= t.req ? "Veksel" : `Mangler ${t.req - state.score} pt`);
+      });
+
+      const badgeBox = document.getElementById("dipGdprBadgeContainer");
+      if (state.gdprPassed) {
+        badgeBox.innerHTML = `<div class="gdpr-star-seal">★ OFFICIEL GDPR-STJERNE OPNÅET</div>`;
+      } else {
+        badgeBox.innerHTML = `<div class="gdpr-star-locked">☆ GDPR-stjerne ikke låst op endnu (kræver 4/5 i GDPR-quizzen)</div>`;
+      }
+    }
+
+    function resetEntireGame() {
+      state.score = 0;
+      state.security = 50;
+      state.governance = 45;
+      state.awareness = 40;
+      state.completed = { 1: false, 2: false, 3: false, 4: false };
+      state.gdprPassed = false;
+      state.gdprScore = 0;
+      state.claimedTitle = null;
+      updateHUD();
+      hideAllViews();
+      document.getElementById("viewIntro").classList.remove("hidden");
+    }
+
+    // Initial HUD sync
+    updateHUD();
+  </script>
+</body>
+</html>
