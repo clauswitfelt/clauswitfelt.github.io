@@ -5,7 +5,8 @@
 <script>
 function hentval()
 {
-var t = document.getElementById("").innerHTML;
+var t = document.getElementById("fname").innerHTML;
+alert(t);
   
 }
 
@@ -15,10 +16,19 @@ var t = document.getElementById("").innerHTML;
   
 <p></p>
 
-<form>
+<h1>The input element</h1>
 
-  
+<form action="/action_page.php">
+  <label for="fname">First name:</label>
+  <input type="text" id="fname" name="fname"><br><br>
+  <label for="lname">Last name:</label>
+  <input type="text" id="lname" name="lname"><br><br>
+  <input type="submit" value="Submit">
 </form>
+
+<p>Click the "Submit" button and the form-data will be sent to a page on the 
+server called "action_page.php".</p>
+
   
   
 <a href="https://api.thingspeak.com/update?api_key=5777PBLYNHNHH7Y7&field1=5">Skriv 5</a>
