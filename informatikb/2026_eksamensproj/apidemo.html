@@ -1,0 +1,58 @@
+
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8">
+  <title>Wikipedia Søgning</title>
+</head>
+<body>
+
+  <h2>Søg på Wikipedia</h2>
+  
+  <!-- HTML-elementer (svarer til Design-fanen i App Lab) -->
+  <input type="text" id="inputEmne" placeholder="Skriv et emne, f.eks. Danmark">
+  <button id="knapHent">Søg</button>
+  <p id="resultatTekst"></p>
+
+  <!-- JavaScript (svarer til Code-fanen i App Lab) -->
+  <script>
+    // Hent elementerne fra siden
+    const inputEmne = document.getElementById("inputEmne");
+    const knapHent = document.getElementById("knapHent");
+    const resultatTekst = document.getElementById("resultatTekst");
+
+    // Svarer til onEvent("knapHent", "click", ...)
+    knapHent.addEventListener("click", async function() {
+      const emne = inputEmne.value.trim();
+      if (!emne) return;
+
+      const formateretEmne = encodeURIComponent(emne);
+      // Bemærk: Her bruger vi det rigtige REST API endpoint
+      const url = `https://wikipedia.org{formateretEmne}`;
+
+      resultatTekst.textContent = "Henter data fra Wikipedia...";
+
+      try {
+        // Svarer til startWebRequest()
+        const response = await fetch(url);
+        
+        // Tjek om status er 200 OK
+        if (!response.ok) {
+          throw new Error("Artiklen blev ikke fundet");
+        }
+
+        // Svarer til JSON.parse(content)
+        const data = await response.json();
+
+        // Svarer til setText("resultatTekst", data.extract)
+        resultatTekst.textContent = data.extract;
+
+      } catch (error) {
+        resultatTekst.textContent = "Kunne ikke finde emnet. Tjek stavningen (husk evt. stort begyndelsesbogstav).";
+      }
+    });
+  </script>
+
+</body>
+</html>
+
