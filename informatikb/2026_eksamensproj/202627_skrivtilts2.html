@@ -6,7 +6,9 @@
 function hentval()
 {
 var t = document.getElementById("mitfelt").value;
-alert(t);
+var t2="https://api.thingspeak.com/update?api_key=5777PBLYNHNHH7Y7&field1="+t;
+open(t2);
+alert("Værdi skrevet: "+t);
   
 }
   
@@ -28,8 +30,7 @@ alert(t);
 
   
   
-<a href="https://api.thingspeak.com/update?api_key=5777PBLYNHNHH7Y7&field1=5">Skriv 5</a>
-
+ 
  <p></p>
 <p></p>
   
