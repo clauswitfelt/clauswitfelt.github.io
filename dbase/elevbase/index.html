@@ -1,2 +1,2198 @@
 
  
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ElevDatabase – Lær om tabeller, relationer og SQL</title>
+    <!-- Tailwind CSS til rent og responsivt design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Inter for høj læsbarhed -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtile overgange og bløde rullepaneler */
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .fade-in {
+            animation: fadeIn 0.2s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+    <!-- Topbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 bg-brand-600 text-white rounded-xl flex items-center justify-center shadow-sm">
+                    <!-- Database ikon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">ElevDatabase</h1>
+                    <p class="text-xs text-slate-500 hidden sm:block">Opret tabeller, byg relationer og udforsk data med SQL</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="btn-load-example" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                    </svg>
+                    <span>Relationelt eksempel</span>
+                </button>
+                <button id="btn-import-csv" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5" title="Importer en CSV-fil som ny tabel">
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                    </svg>
+                    <span>Importer CSV</span>
+                </button>
+                <input type="file" id="csv-file-input" accept=".csv,text/csv" class="hidden">
+                <button id="btn-open-create" type="button" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>Ny tabel</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- SQL-værktøjsbjælke øverst med rullegardinmenu til CRUD-ordrer -->
+    <section class="bg-slate-900 text-slate-100 border-b border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center gap-3">
+                <!-- Rullegardinmenu (Dropdown) til valg af SQL-ordre -->
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <label for="sql-command-select" class="text-xs font-bold uppercase tracking-wider text-brand-400 flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>SQL-ordre:</span>
+                    </label>
+                    <select id="sql-command-select" class="bg-slate-800 text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-xl border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 outline-none cursor-pointer">
+                        <option value="">-- Vælg SQL-skabelon (CRUD & JOIN) --</option>
+                        <option value="CREATE">CREATE (Opret ny tabel)</option>
+                        <option value="CREATE_FK">CREATE med Fremmednøgle (REFERENCES)</option>
+                        <option value="READ">READ / SELECT (Hent data)</option>
+                        <option value="JOIN">SELECT med JOIN (Kobl 2 tabeller)</option>
+                        <option value="UPDATE">UPDATE (Opdater rækker)</option>
+                        <option value="DELETE">DELETE (Slet rækker)</option>
+                    </select>
+                </div>
+
+                <!-- Redigerbart SQL-inputfelt og Kør-knap -->
+                <div class="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div class="relative flex-1">
+                        <input type="text" id="sql-query-input" 
+                               placeholder="Vælg en SQL-ordre i menuen eller skriv f.eks. SELECT * FROM Personer..." 
+                               class="w-full bg-slate-950 text-emerald-300 font-mono text-xs sm:text-sm px-3.5 py-2 rounded-xl border border-slate-700 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 outline-none placeholder:text-slate-500">
+                    </div>
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <button type="button" id="btn-run-sql" class="px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white text-xs sm:text-sm font-semibold rounded-xl transition shadow-sm flex items-center justify-center gap-1.5">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>Kør SQL</span>
+                        </button>
+                        <button type="button" id="btn-reset-sql-view" class="hidden px-3 py-2 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold rounded-xl transition" title="Nulstil SQL-visning og vis alle kolonner/rækker">
+                            Nulstil visning
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feedback-område til SQL-resultater eller pædagogiske fejlbeskeder -->
+            <div id="sql-feedback" class="hidden mt-2.5 text-xs px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 fade-in">
+                <span id="sql-feedback-text"></span>
+                <button type="button" onclick="hideSqlFeedback()" class="text-current opacity-70 hover:opacity-100 font-bold px-1" title="Luk besked">✕</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Besked-banner (Toast) til feedback uden brug af alert() -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Hovedlayout -->
+    <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 flex flex-col lg:flex-row gap-6">
+        
+        <!-- Venstre sidebjælke: Oversigt over tabeller -->
+        <aside class="w-full lg:w-72 flex-shrink-0 flex flex-col gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500">Dine tabeller</h2>
+                    <span id="table-count-badge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">0</span>
+                </div>
+                
+                <!-- Liste over oprettede tabeller -->
+                <div id="table-list" class="flex flex-col gap-1.5">
+                    <!-- Fyldes dynamisk med JS -->
+                </div>
+
+                <!-- Tom tilstand i sidebjælken -->
+                <div id="empty-sidebar-msg" class="hidden text-center py-6 px-2">
+                    <p class="text-sm text-slate-500 mb-3">Du har ingen tabeller endnu.</p>
+                    <div class="flex flex-col gap-2">
+                        <button type="button" onclick="openCreateModal()" class="text-xs font-semibold text-brand-600 hover:text-brand-700 underline">
+                            Opret din første tabel her
+                        </button>
+                        <button type="button" onclick="triggerCsvImport()" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700 underline">
+                            Eller importer en CSV-fil
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lille pædagogisk hjælpeboks -->
+            <div class="bg-brand-50 border border-brand-100 rounded-2xl p-4 text-sm text-slate-700">
+                <h3 class="font-semibold text-brand-700 flex items-center gap-1.5 mb-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>Relationer & SQL</span>
+                </h3>
+                <p class="text-xs leading-relaxed text-slate-600">
+                    En <strong>fremmednøgle (FK)</strong> kobler en række i én tabel til primærnøglen (<strong>🔑 ID</strong>) i en anden tabel – f.eks. <em>Personer</em> koblet til <em>Postnumre</em>.
+                </p>
+            </div>
+        </aside>
+
+        <!-- Højre hovedområde: Aktiv tabel eller oprettelsesvisning -->
+        <main class="flex-1 min-w-0 flex flex-col gap-6">
+            
+            <!-- Velkomst / Tom skærm hvis ingen tabel er valgt -->
+            <section id="welcome-view" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 sm:p-12 text-center flex flex-col items-center justify-center min-h-[420px]">
+                <div class="w-16 h-16 bg-brand-50 text-brand-600 rounded-2xl flex items-center justify-center mb-4">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-900 mb-2">Velkommen til ElevDatabase</h2>
+                <p class="text-slate-600 max-w-md mb-6 text-sm sm:text-base">
+                    Her kan du bygge dine egne databasetabeller med op til 5 kolonner, forbinde tabeller med fremmednøgler og køre SQL-ordrer.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" onclick="openCreateModal()" class="px-5 py-3 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow-sm transition">
+                        + Opret en ny tabel
+                    </button>
+                    <button type="button" onclick="triggerCsvImport()" class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-xl shadow-sm transition">
+                        Importer CSV-fil
+                    </button>
+                    <button type="button" onclick="loadExampleTable()" class="px-5 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-medium rounded-xl transition">
+                        Prøv relationelt eksempel (Personer & Postnumre)
+                    </button>
+                </div>
+            </section>
+
+            <!-- Opret ny tabel formular (skjult som standard) -->
+            <section id="create-table-view" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 fade-in">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-6">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-900">Opret ny databasetabel</h2>
+                        <p class="text-sm text-slate-500">Giv tabellen et navn og definer mellem 1 og 5 kolonner.</p>
+                    </div>
+                    <button type="button" onclick="closeCreateModal()" class="p-2 text-slate-400 hover:text-slate-600 rounded-xl hover:bg-slate-100 transition" title="Luk">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <form id="create-table-form" class="space-y-6">
+                    <!-- Tabelnavn -->
+                    <div>
+                        <label for="new-table-name" class="block text-sm font-semibold text-slate-700 mb-1.5">
+                            1. Hvad skal tabellen hedde?
+                        </label>
+                        <input type="text" id="new-table-name" required maxlength="40" placeholder="F.eks. Postnumre, Personer eller Bøger..." 
+                               class="w-full sm:max-w-md px-4 py-2.5 rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition text-slate-900">
+                    </div>
+
+                    <!-- Kolonnedefinitioner -->
+                    <div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <label class="block text-sm font-semibold text-slate-700">
+                                2. Definer dine kolonner (felter)
+                            </label>
+                            <span id="column-limit-indicator" class="text-xs font-bold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200">
+                                Kolonner: 2 / 5
+                            </span>
+                        </div>
+
+                        <div id="column-inputs-container" class="space-y-3">
+                            <!-- Kolonne-rækker indsættes her via JS -->
+                        </div>
+
+                        <div class="mt-4">
+                            <button type="button" id="btn-add-column" class="px-4 py-2 text-sm font-medium text-brand-700 bg-brand-50 hover:bg-brand-100 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl border border-brand-200 transition flex items-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                                </svg>
+                                <span>Tilføj kolonne</span>
+                            </button>
+                            <p id="max-columns-hint" class="hidden text-xs text-amber-600 mt-1.5 font-medium">
+                                Du har nået grænsen på maksimalt 5 kolonner pr. tabel.
+                            </p>
+                            <p class="text-xs text-slate-500 mt-2">
+                                💡 <strong>Tip til relationer:</strong> Vælg datatypen <span class="font-semibold text-indigo-700">Relation (FK)</span> på en kolonne for at koble den til primærnøglen (<code class="bg-slate-100 px-1 rounded">ID</code>) i en anden tabel.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Handlingsknapper -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeCreateModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                            Annuller
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 text-sm font-semibold text-white bg-brand-600 hover:bg-brand-700 rounded-xl shadow-sm transition">
+                            Gem og åbn tabel
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Aktiv tabelvisning -->
+            <section id="active-table-view" class="hidden flex flex-col gap-6 fade-in">
+                
+                <!-- Visuelt Relationsdiagram (ER-kort med forbindelseslinjer) -->
+                <div id="relation-diagram-card" class="hidden bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl border border-slate-700/80 shadow-md p-5 sm:p-6 overflow-hidden">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3 class="text-sm font-bold tracking-wide text-white">Visuelt Relationskort (ER-diagram)</h3>
+                                <p class="text-[11px] text-slate-300">Viser hvordan primærnøgler (PK) og fremmednøgler (FK) binder tabellerne sammen</p>
+                            </div>
+                        </div>
+                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                            1 : N Relation
+                        </span>
+                    </div>
+                    <div id="relation-diagram-canvas" class="relative grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <!-- Udfyldes dynamisk med forbundne tabelkort -->
+                    </div>
+                </div>
+
+                <!-- Tabel-header med metadata og eksport/slet -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <h2 id="active-table-title" class="text-2xl font-bold text-slate-900">Tabelnavn</h2>
+                            <span id="active-table-stats" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                                0 rækker • 0 kolonner
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">Tilføj nye rækker herunder, eller klik på en kolonneoverskrift for at sortere.</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label id="toggle-resolve-fk-wrapper" class="hidden cursor-pointer select-none px-3 py-2 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-xl transition flex items-center gap-2" title="Skift mellem at se det rå fremmednøgle-ID eller de opslåede værdier fra den relaterede tabel">
+                            <input type="checkbox" id="toggle-resolve-fk" checked class="rounded text-indigo-600 focus:ring-indigo-500">
+                            <span>Vis opslåede relationer</span>
+                        </label>
+                        <button type="button" onclick="exportTableCSV()" class="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5" title="Hent som CSV-fil til Excel/Regneark">
+                            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                            </svg>
+                            <span>Eksportér CSV</span>
+                        </button>
+                        <button type="button" onclick="exportTableJSON()" class="px-3 py-2 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5" title="Hent som JSON-fil">
+                            <span>JSON</span>
+                        </button>
+                        <button type="button" onclick="promptDeleteCurrentTable()" class="px-3 py-2 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-xl transition flex items-center gap-1" title="Slet hele tabellen">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                            </svg>
+                            <span>Slet tabel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Formular til at tilføje eller redigere en række -->
+                <div id="row-form-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 transition-colors">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 id="row-form-title" class="text-sm font-bold uppercase tracking-wider text-slate-600 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                            <span>Tilføj ny række</span>
+                        </h3>
+                        <button type="button" id="btn-cancel-edit" onclick="cancelEditRow()" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 underline">
+                            Afbryd redigering
+                        </button>
+                    </div>
+
+                    <form id="add-row-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-end">
+                        <!-- Dynamiske inputfelter baseret på tabellens kolonner -->
+                        <div id="dynamic-row-inputs" class="contents"></div>
+                        
+                        <div class="sm:col-span-2 lg:col-span-1 flex justify-end">
+                            <button type="submit" id="btn-submit-row" class="w-full sm:w-auto px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-xl shadow-sm transition flex items-center justify-center gap-1.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                <span id="btn-submit-row-text">Tilføj række</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Struktureret datavisning (Søgning + Tabel) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    
+                    <!-- Søge- og filterbjælke -->
+                    <div class="p-4 border-b border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="relative flex-1 max-w-md">
+                            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                            </svg>
+                            <input type="text" id="search-rows-input" placeholder="Søg eller filtrer i rækkerne..." 
+                                   class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="sql-active-filter-badge" class="hidden text-xs font-semibold px-2.5 py-1 rounded-full bg-brand-100 text-brand-700 border border-brand-200">
+                                SQL-filter aktivt
+                            </span>
+                            <div id="filter-status-text" class="text-xs text-slate-500 font-medium">
+                                Viser alle rækker
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Responsiv tabelcontainer -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr id="data-table-head" class="bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    <!-- Kolonneoverskrifter indsættes her -->
+                                </tr>
+                            </thead>
+                            <tbody id="data-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Datarækker indsættes her -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Tom tilstand hvis ingen rækker findes -->
+                    <div id="empty-rows-msg" class="hidden py-12 px-4 text-center">
+                        <p class="text-slate-500 text-sm font-medium">Der er ingen data i denne tabel endnu.</p>
+                        <p class="text-slate-400 text-xs mt-1">Brug formularen ovenfor til at indsætte den første række.</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Egen bekræftelsesmodal (erstatter window.confirm) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100 fade-in">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Bekræft handling</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">Er du sikker?</p>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Annuller
+                </button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-xl transition">
+                    Ja, fortsæt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // KONSTANTER OG APPLIKATIONSTILSTAND
+        // ==========================================
+        const MAX_COLUMNS = 5;
+        const STORAGE_KEY = 'elev_database_app_v1';
+
+        const DATA_TYPES = {
+            text: { label: 'Tekst', badgeClass: 'bg-slate-100 text-slate-700 border-slate-200' },
+            number: { label: 'Tal', badgeClass: 'bg-blue-50 text-blue-700 border-blue-200' },
+            date: { label: 'Dato', badgeClass: 'bg-purple-50 text-purple-700 border-purple-200' },
+            boolean: { label: 'Ja/Nej', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+            foreign_key: { label: 'Relation (FK)', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+        };
+
+        // Hovedtilstand der gemmes i localStorage
+        let appState = {
+            tables: [],
+            activeTableId: null
+        };
+
+        // Midlertidig tilstand til visning, sortering, redigering og SQL-filtrering
+        let draftColumns = [];
+        let editingRowId = null;
+        let sortConfig = { key: 'id', direction: 'asc' };
+        let searchQuery = '';
+        let resolveForeignKeys = true;
+        let activeSqlView = null; // { columnIds: string[] | null, includeId: boolean, whereFn: Function | null, queryLabel: string }
+
+        // ==========================================
+        // INITIALISERING OG LAGRING
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFromStorage();
+            setupEventListeners();
+            renderSidebar();
+
+            if (appState.activeTableId && getActiveTable()) {
+                selectTable(appState.activeTableId);
+            } else {
+                showWelcomeView();
+            }
+        });
+
+        function loadFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.tables)) {
+                        appState = parsed;
+                    }
+                }
+            } catch (err) {
+                console.error('Kunne ikke indlæse gemte tabeller:', err);
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (err) {
+                console.error('Kunne ikke gemme tabeller:', err);
+                showToast('Advarsel: Kunne ikke gemme data i browseren.', 'error');
+            }
+        }
+
+        function setupEventListeners() {
+            document.getElementById('btn-open-create').addEventListener('click', openCreateModal);
+            document.getElementById('btn-load-example').addEventListener('click', loadExampleTable);
+            document.getElementById('btn-import-csv').addEventListener('click', triggerCsvImport);
+            document.getElementById('csv-file-input').addEventListener('change', handleCsvFileSelected);
+            
+            document.getElementById('sql-command-select').addEventListener('change', handleSqlTemplateChange);
+            document.getElementById('btn-run-sql').addEventListener('click', runSqlFromInput);
+            document.getElementById('btn-reset-sql-view').addEventListener('click', resetSqlView);
+            document.getElementById('sql-query-input').addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    runSqlFromInput();
+                }
+            });
+
+            document.getElementById('btn-add-column').addEventListener('click', addDraftColumn);
+            document.getElementById('create-table-form').addEventListener('submit', handleCreateTableSubmit);
+            document.getElementById('add-row-form').addEventListener('submit', handleRowFormSubmit);
+            
+            document.getElementById('search-rows-input').addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                renderDataTable();
+            });
+
+            document.getElementById('toggle-resolve-fk').addEventListener('change', (e) => {
+                resolveForeignKeys = e.target.checked;
+                renderDataTable();
+            });
+        }
+
+        // ==========================================
+        // NAVIGATION OG VISNINGSSTYRING
+        // ==========================================
+        function getActiveTable() {
+            return appState.tables.find(t => t.id === appState.activeTableId) || null;
+        }
+
+        function hideAllMainViews() {
+            document.getElementById('welcome-view').classList.add('hidden');
+            document.getElementById('create-table-view').classList.add('hidden');
+            document.getElementById('active-table-view').classList.add('hidden');
+        }
+
+        function showWelcomeView() {
+            hideAllMainViews();
+            document.getElementById('welcome-view').classList.remove('hidden');
+        }
+
+        function openCreateModal() {
+            hideAllMainViews();
+            document.getElementById('create-table-view').classList.remove('hidden');
+            document.getElementById('new-table-name').value = '';
+            
+            // Start med 2 standardkolonner som udgangspunkt
+            draftColumns = [
+                { id: 'col_' + Date.now() + '_1', name: '', type: 'text', refTableId: '' },
+                { id: 'col_' + Date.now() + '_2', name: '', type: 'number', refTableId: '' }
+            ];
+            renderDraftColumns();
+            setTimeout(() => document.getElementById('new-table-name').focus(), 50);
+        }
+
+        function closeCreateModal() {
+            if (getActiveTable()) {
+                showActiveTableView();
+            } else {
+                showWelcomeView();
+            }
+        }
+
+        function selectTable(tableId) {
+            appState.activeTableId = tableId;
+            editingRowId = null;
+            searchQuery = '';
+            activeSqlView = null;
+            updateSqlResetVisibility();
+            document.getElementById('search-rows-input').value = '';
+            sortConfig = { key: 'id', direction: 'asc' };
+            
+            saveToStorage();
+            renderSidebar();
+            showActiveTableView();
+        }
+
+        function showActiveTableView() {
+            const table = getActiveTable();
+            if (!table) {
+                showWelcomeView();
+                return;
+            }
+
+            hideAllMainViews();
+            document.getElementById('active-table-view').classList.remove('hidden');
+            
+            // Opdater overskrift og tæller
+            document.getElementById('active-table-title').textContent = table.name;
+            updateTableStatsBadge(table);
+
+            // Vis/skjul relationskontakt afhængigt af om tabellen har fremmednøgler
+            const hasFk = table.columns.some(c => c.type === 'foreign_key');
+            const fkToggleWrapper = document.getElementById('toggle-resolve-fk-wrapper');
+            if (hasFk) {
+                fkToggleWrapper.classList.remove('hidden');
+            } else {
+                fkToggleWrapper.classList.add('hidden');
+            }
+
+            // Tegn visuelt ER-relationsdiagram hvis tabellen indgår i en relation
+            renderRelationDiagram(table);
+
+            // Byg formular til dataindtastning og selve datatabellen
+            renderRowInputForm();
+            renderDataTable();
+        }
+
+        function updateTableStatsBadge(table) {
+            const rowWord = table.rows.length === 1 ? 'række' : 'rækker';
+            const colWord = table.columns.length === 1 ? 'kolonne' : 'kolonner';
+            document.getElementById('active-table-stats').textContent = 
+                `${table.rows.length} ${rowWord} • ${table.columns.length} / ${MAX_COLUMNS} ${colWord}`;
+        }
+
+        // ==========================================
+        // SIDEBJÆLKE (TABELLISTE)
+        // ==========================================
+        function renderSidebar() {
+            const listEl = document.getElementById('table-list');
+            const emptyMsg = document.getElementById('empty-sidebar-msg');
+            const badge = document.getElementById('table-count-badge');
+
+            badge.textContent = appState.tables.length;
+            listEl.innerHTML = '';
+
+            if (appState.tables.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                return;
+            }
+
+            emptyMsg.classList.add('hidden');
+
+            appState.tables.forEach(table => {
+                const isActive = table.id === appState.activeTableId;
+                const hasRelations = table.columns.some(c => c.type === 'foreign_key') || 
+                                     appState.tables.some(other => other.columns.some(c => c.type === 'foreign_key' && c.refTableId === table.id));
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectTable(table.id);
+                btn.className = `w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium transition flex items-center justify-between gap-2 ${
+                    isActive 
+                    ? 'bg-brand-600 text-white shadow-sm' 
+                    : 'text-slate-700 hover:bg-slate-100'
+                }`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-2 min-w-0">
+                        ${hasRelations ? `<span class="text-xs ${isActive ? 'text-indigo-200' : 'text-indigo-500'}" title="Indgår i en tabelrelation">🔗</span>` : ''}
+                        <span class="truncate font-semibold">${escapeHTML(table.name)}</span>
+                    </div>
+                    <span class="text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${
+                        isActive ? 'bg-brand-700 text-brand-100' : 'bg-slate-100 text-slate-500'
+                    }">
+                        ${table.rows.length}
+                    </span>
+                `;
+                listEl.appendChild(btn);
+            });
+        }
+
+        // ==========================================
+        // OPRETTELSE AF NY TABEL (MAKS. 5 KOLONNER)
+        // ==========================================
+        function renderDraftColumns() {
+            const container = document.getElementById('column-inputs-container');
+            const indicator = document.getElementById('column-limit-indicator');
+            const addBtn = document.getElementById('btn-add-column');
+            const maxHint = document.getElementById('max-columns-hint');
+
+            indicator.textContent = `Kolonner: ${draftColumns.length} / ${MAX_COLUMNS}`;
+            
+            if (draftColumns.length >= MAX_COLUMNS) {
+                addBtn.disabled = true;
+                maxHint.classList.remove('hidden');
+                indicator.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200';
+            } else {
+                addBtn.disabled = false;
+                maxHint.classList.add('hidden');
+                indicator.className = 'text-xs font-bold px-3 py-1 rounded-full bg-brand-50 text-brand-700 border border-brand-200';
+            }
+
+            container.innerHTML = '';
+
+            draftColumns.forEach((col, index) => {
+                const row = document.createElement('div');
+                row.className = 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 p-3 bg-slate-50 rounded-xl border border-slate-200';
+                
+                const hasOtherTables = appState.tables.length > 0;
+                const refOptions = appState.tables.map(t => 
+                    `<option value="${t.id}" ${col.refTableId === t.id ? 'selected' : ''}>→ ${escapeHTML(t.name)} (ID)</option>`
+                ).join('');
+
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 flex-1">
+                        <span class="w-6 h-6 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-500 flex items-center justify-center flex-shrink-0">
+                            ${index + 1}
+                        </span>
+                        <input type="text" required maxlength="30" value="${escapeHTML(col.name)}" 
+                               placeholder="${col.type === 'foreign_key' ? 'F.eks. Postnummer_ID...' : 'Kolonnenavn (f.eks. Navn, Alder, By...)'}"
+                               oninput="updateDraftColumnName(${index}, this.value)"
+                               class="w-full px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select onchange="updateDraftColumnType(${index}, this.value)" aria-label="Datatype for kolonne ${index + 1}"
+                                class="px-3 py-2 text-sm bg-white rounded-lg border border-slate-300 focus:border-brand-500 outline-none text-slate-700 font-medium">
+                            <option value="text" ${col.type === 'text' ? 'selected' : ''}>Tekst</option>
+                            <option value="number" ${col.type === 'number' ? 'selected' : ''}>Tal</option>
+                            <option value="date" ${col.type === 'date' ? 'selected' : ''}>Dato</option>
+                            <option value="boolean" ${col.type === 'boolean' ? 'selected' : ''}>Ja/Nej</option>
+                            <option value="foreign_key" ${col.type === 'foreign_key' ? 'selected' : ''} ${!hasOtherTables ? 'disabled' : ''}>
+                                🔗 Relation (FK)${!hasOtherTables ? ' (opret 1. tabel først)' : ''}
+                            </option>
+                        </select>
+                        ${col.type === 'foreign_key' ? `
+                            <select onchange="updateDraftColumnRef(${index}, this.value)" aria-label="Vælg måltabel for fremmednøgle"
+                                    class="px-3 py-2 text-sm bg-indigo-50 text-indigo-800 font-semibold rounded-lg border border-indigo-200 focus:border-indigo-500 outline-none">
+                                <option value="">Vælg tabel...</option>
+                                ${refOptions}
+                            </select>
+                        ` : ''}
+                        ${draftColumns.length > 1 ? `
+                            <button type="button" onclick="removeDraftColumn(${index})" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Fjern kolonne">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        ` : '<div class="w-8"></div>'}
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function addDraftColumn() {
+            if (draftColumns.length >= MAX_COLUMNS) return;
+            draftColumns.push({
+                id: 'col_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                name: '',
+                type: 'text',
+                refTableId: ''
+            });
+            renderDraftColumns();
+        }
+
+        function removeDraftColumn(index) {
+            if (draftColumns.length <= 1) return;
+            draftColumns.splice(index, 1);
+            renderDraftColumns();
+        }
+
+        function updateDraftColumnName(index, value) {
+            draftColumns[index].name = value;
+        }
+
+        function updateDraftColumnType(index, value) {
+            draftColumns[index].type = value;
+            if (value === 'foreign_key' && !draftColumns[index].refTableId && appState.tables.length > 0) {
+                draftColumns[index].refTableId = appState.tables[0].id;
+            }
+            renderDraftColumns();
+        }
+
+        function updateDraftColumnRef(index, refTableId) {
+            draftColumns[index].refTableId = refTableId;
+        }
+
+        function handleCreateTableSubmit(e) {
+            e.preventDefault();
+            const tableName = document.getElementById('new-table-name').value.trim();
+            if (!tableName) {
+                showToast('Giv venligst tabellen et navn.', 'error');
+                return;
+            }
+
+            // Validér kolonnenavne og tjek for dubletter
+            const cleanedCols = [];
+            const seenNames = new Set();
+
+            for (let i = 0; i < draftColumns.length; i++) {
+                const colName = draftColumns[i].name.trim();
+                if (!colName) {
+                    showToast(`Kolonne ${i + 1} mangler et navn.`, 'error');
+                    return;
+                }
+                const lowerName = colName.toLowerCase();
+                if (seenNames.has(lowerName)) {
+                    showToast(`Kolonnenavnet "${colName}" bruges mere end én gang.`, 'error');
+                    return;
+                }
+                if (draftColumns[i].type === 'foreign_key' && !draftColumns[i].refTableId) {
+                    showToast(`Vælg hvilken tabel kolonnen "${colName}" skal pege på.`, 'error');
+                    return;
+                }
+                seenNames.add(lowerName);
+                const colObj = {
+                    id: draftColumns[i].id,
+                    name: colName,
+                    type: draftColumns[i].type
+                };
+                if (colObj.type === 'foreign_key') {
+                    colObj.refTableId = draftColumns[i].refTableId;
+                }
+                cleanedCols.push(colObj);
+            }
+
+            const newTable = {
+                id: 'tbl_' + Date.now(),
+                name: tableName,
+                columns: cleanedCols,
+                rows: [],
+                nextRowId: 1
+            };
+
+            appState.tables.push(newTable);
+            appState.activeTableId = newTable.id;
+            saveToStorage();
+            renderSidebar();
+            selectTable(newTable.id);
+            showToast(`Tabellen "${tableName}" er oprettet!`, 'success');
+        }
+
+        // ==========================================
+        // VISUELT RELATIONSDIAGRAM (ER-KORT)
+        // ==========================================
+        function formatReferencedRowSummary(refTable, refRow) {
+            if (!refTable || !refRow) return 'Ukendt række';
+            const previewParts = refTable.columns.slice(0, 3).map(c => {
+                const val = refRow.values[c.id];
+                if (c.type === 'boolean') return `${c.name}: ${val ? 'Ja' : 'Nej'}`;
+                return String(val ?? '');
+            }).filter(Boolean);
+            return previewParts.length > 0 ? previewParts.join(' • ') : `Række #${refRow.id}`;
+        }
+
+        function renderRelationDiagram(table) {
+            const card = document.getElementById('relation-diagram-card');
+            const canvas = document.getElementById('relation-diagram-canvas');
+
+            // Find udgående relationer (denne tabel har en FK til en anden tabel)
+            const outgoing = table.columns
+                .filter(c => c.type === 'foreign_key' && c.refTableId)
+                .map(c => ({ fkCol: c, targetTable: appState.tables.find(t => t.id === c.refTableId) }))
+                .filter(rel => rel.targetTable);
+
+            // Find indgående relationer (andre tabeller har en FK der peger på denne tabels ID)
+            const incoming = [];
+            appState.tables.forEach(otherTbl => {
+                otherTbl.columns.forEach(c => {
+                    if (c.type === 'foreign_key' && c.refTableId === table.id) {
+                        incoming.push({ sourceTable: otherTbl, fkCol: c });
+                    }
+                });
+            });
+
+            if (outgoing.length === 0 && incoming.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            card.classList.remove('hidden');
+            canvas.innerHTML = '';
+
+            // Tegn hver relation som et tydeligt visuelt par med forbindelsespil
+            outgoing.forEach(rel => {
+                const pairEl = document.createElement('div');
+                pairEl.className = 'col-span-full flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/70';
+                pairEl.innerHTML = `
+                    <!-- Kildetabel (med Fremmednøgle) -->
+                    <div class="flex-1 bg-slate-800/90 rounded-xl p-3 border border-indigo-400/50 shadow-sm">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-brand-400"></span>
+                                ${escapeHTML(table.name)}
+                            </span>
+                            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-400/30">Aktiv tabel</span>
+                        </div>
+                        <div class="text-xs text-slate-300 flex items-center justify-between bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="font-mono font-semibold text-indigo-300">🔗 ${escapeHTML(rel.fkCol.name)}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">FK</span>
+                        </div>
+                    </div>
+
+                    <!-- Visuel forbindelseslinje -->
+                    <div class="flex md:flex-col items-center justify-center px-2 py-1 text-indigo-300">
+                        <div class="flex items-center gap-1 text-[11px] font-mono font-bold bg-indigo-950/90 px-2.5 py-1 rounded-full border border-indigo-500/40">
+                            <span>N</span>
+                            <svg class="w-5 h-4 text-indigo-400 rotate-90 md:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                            </svg>
+                            <span>1</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 hidden md:block">peger på</span>
+                    </div>
+
+                    <!-- Måltabel (med Primærnøgle) -->
+                    <div onclick="selectTable('${rel.targetTable.id}')" class="flex-1 bg-slate-800/90 hover:bg-slate-800 cursor-pointer rounded-xl p-3 border border-emerald-400/40 hover:border-emerald-400 transition shadow-sm" title="Klik for at åbne tabellen ${escapeHTML(rel.targetTable.name)}">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                ${escapeHTML(rel.targetTable.name)}
+                            </span>
+                            <span class="text-[10px] text-emerald-300 underline">Åbn tabel →</span>
+                        </div>
+                        <div class="text-xs text-slate-300 flex items-center justify-between bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="font-mono font-semibold text-amber-300">🔑 ID</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">PK</span>
+                        </div>
+                    </div>
+                `;
+                canvas.appendChild(pairEl);
+            });
+
+            incoming.forEach(rel => {
+                const pairEl = document.createElement('div');
+                pairEl.className = 'col-span-full flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-slate-900/60 p-3.5 rounded-xl border border-slate-700/70';
+                pairEl.innerHTML = `
+                    <!-- Kildetabel der peger på den aktive tabel -->
+                    <div onclick="selectTable('${rel.sourceTable.id}')" class="flex-1 bg-slate-800/90 hover:bg-slate-800 cursor-pointer rounded-xl p-3 border border-indigo-400/40 hover:border-indigo-400 transition shadow-sm" title="Klik for at åbne tabellen ${escapeHTML(rel.sourceTable.name)}">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                                ${escapeHTML(rel.sourceTable.name)}
+                            </span>
+                            <span class="text-[10px] text-indigo-300 underline">Åbn tabel →</span>
+                        </div>
+                        <div class="text-xs text-slate-300 flex items-center justify-between bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="font-mono font-semibold text-indigo-300">🔗 ${escapeHTML(rel.fkCol.name)}</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/30 text-indigo-200">FK</span>
+                        </div>
+                    </div>
+
+                    <!-- Visuel forbindelseslinje -->
+                    <div class="flex md:flex-col items-center justify-center px-2 py-1 text-emerald-300">
+                        <div class="flex items-center gap-1 text-[11px] font-mono font-bold bg-emerald-950/90 px-2.5 py-1 rounded-full border border-emerald-500/40">
+                            <span>N</span>
+                            <svg class="w-5 h-4 text-emerald-400 rotate-90 md:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                            </svg>
+                            <span>1</span>
+                        </div>
+                        <span class="text-[10px] text-slate-400 mt-1 hidden md:block">refererer til</span>
+                    </div>
+
+                    <!-- Aktiv tabel (Primærnøgle) -->
+                    <div class="flex-1 bg-slate-800/90 rounded-xl p-3 border border-amber-400/50 shadow-sm">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                ${escapeHTML(table.name)}
+                            </span>
+                            <span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-brand-500/20 text-brand-300 border border-brand-400/30">Aktiv tabel</span>
+                        </div>
+                        <div class="text-xs text-slate-300 flex items-center justify-between bg-slate-900/70 px-2.5 py-1.5 rounded-lg border border-slate-700">
+                            <span class="font-mono font-semibold text-amber-300">🔑 ID</span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">PK</span>
+                        </div>
+                    </div>
+                `;
+                canvas.appendChild(pairEl);
+            });
+        }
+
+        // ==========================================
+        // DATAINDTASTNING OG REDIGERING AF RÆKKER
+        // ==========================================
+        function renderRowInputForm() {
+            const table = getActiveTable();
+            if (!table) return;
+
+            const container = document.getElementById('dynamic-row-inputs');
+            const formCard = document.getElementById('row-form-card');
+            const formTitle = document.getElementById('row-form-title');
+            const submitText = document.getElementById('btn-submit-row-text');
+            const cancelBtn = document.getElementById('btn-cancel-edit');
+
+            const editingRow = editingRowId !== null 
+                ? table.rows.find(r => r.id === editingRowId) 
+                : null;
+
+            if (editingRow) {
+                formCard.classList.add('border-amber-300', 'bg-amber-50/30');
+                formTitle.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Redigerer række #${editingRow.id}</span>`;
+                submitText.textContent = 'Gem ændringer';
+                cancelBtn.classList.remove('hidden');
+            } else {
+                formCard.classList.remove('border-amber-300', 'bg-amber-50/30');
+                formTitle.innerHTML = `<span class="w-2 h-2 rounded-full bg-brand-600"></span><span>Tilføj ny række</span>`;
+                submitText.textContent = 'Tilføj række';
+                cancelBtn.classList.add('hidden');
+            }
+
+            container.innerHTML = '';
+
+            table.columns.forEach(col => {
+                const wrapper = document.createElement('div');
+                const typeInfo = DATA_TYPES[col.type] || DATA_TYPES.text;
+                const currentVal = editingRow ? editingRow.values[col.id] : '';
+
+                let inputHTML = '';
+                if (col.type === 'foreign_key') {
+                    const refTable = appState.tables.find(t => t.id === col.refTableId);
+                    if (!refTable || refTable.rows.length === 0) {
+                        const targetName = refTable ? refTable.name : 'ukendt tabel';
+                        inputHTML = `
+                            <div class="w-full px-3 py-2 text-xs bg-amber-50 text-amber-800 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
+                                <span>Ingen rækker i "${escapeHTML(targetName)}" endnu.</span>
+                                ${refTable ? `<button type="button" onclick="selectTable('${refTable.id}')" class="font-bold underline flex-shrink-0">Opret række →</button>` : ''}
+                            </div>
+                        `;
+                    } else {
+                        const optionsHTML = refTable.rows.map(r => {
+                            const selected = Number(currentVal) === r.id ? 'selected' : '';
+                            const summary = formatReferencedRowSummary(refTable, r);
+                            return `<option value="${r.id}" ${selected}>#${r.id} – ${escapeHTML(summary)}</option>`;
+                        }).join('');
+                        inputHTML = `<select data-col-id="${col.id}" required class="w-full px-3.5 py-2 text-sm bg-indigo-50/40 rounded-xl border border-indigo-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none font-medium text-slate-800">
+                                        <option value="">-- Vælg ${escapeHTML(refTable.name)} --</option>
+                                        ${optionsHTML}
+                                     </select>`;
+                    }
+                } else if (col.type === 'number') {
+                    inputHTML = `<input type="number" step="any" data-col-id="${col.id}" value="${escapeHTML(String(currentVal))}" required placeholder="Indtast tal..." 
+                                        class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">`;
+                } else if (col.type === 'date') {
+                    inputHTML = `<input type="date" data-col-id="${col.id}" value="${escapeHTML(String(currentVal))}" required 
+                                        class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">`;
+                } else if (col.type === 'boolean') {
+                    const isTrue = currentVal === true || currentVal === 'true';
+                    inputHTML = `<select data-col-id="${col.id}" class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-brand-500 outline-none">
+                                    <option value="true" ${isTrue ? 'selected' : ''}>Ja</option>
+                                    <option value="false" ${!isTrue ? 'selected' : ''}>Nej</option>
+                                 </select>`;
+                } else {
+                    inputHTML = `<input type="text" data-col-id="${col.id}" value="${escapeHTML(String(currentVal))}" required placeholder="Indtast tekst..." 
+                                        class="w-full px-3.5 py-2 text-sm bg-white rounded-xl border border-slate-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 outline-none">`;
+                }
+
+                wrapper.innerHTML = `
+                    <label class="flex items-center justify-between text-xs font-semibold text-slate-700 mb-1">
+                        <span class="truncate">${col.type === 'foreign_key' ? '🔗 ' : ''}${escapeHTML(col.name)}</span>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded border ${typeInfo.badgeClass}">${typeInfo.label}</span>
+                    </label>
+                    ${inputHTML}
+                `;
+                container.appendChild(wrapper);
+            });
+        }
+
+        function handleRowFormSubmit(e) {
+            e.preventDefault();
+            const table = getActiveTable();
+            if (!table) return;
+
+            const values = {};
+            for (const col of table.columns) {
+                const inputEl = document.querySelector(`#dynamic-row-inputs [data-col-id="${col.id}"]`);
+                if (!inputEl) {
+                    showToast(`Udfyld venligst feltet "${col.name}" (opret evt. en række i den relaterede tabel først).`, 'error');
+                    return;
+                }
+
+                if (col.type === 'foreign_key') {
+                    if (!inputEl.value) {
+                        showToast(`Vælg en relation for "${col.name}".`, 'error');
+                        return;
+                    }
+                    values[col.id] = Number(inputEl.value);
+                } else if (col.type === 'number') {
+                    values[col.id] = Number(inputEl.value);
+                } else if (col.type === 'boolean') {
+                    values[col.id] = inputEl.value === 'true';
+                } else {
+                    values[col.id] = inputEl.value.trim();
+                }
+            }
+
+            if (editingRowId !== null) {
+                const rowIndex = table.rows.findIndex(r => r.id === editingRowId);
+                if (rowIndex !== -1) {
+                    table.rows[rowIndex].values = values;
+                    showToast(`Række #${editingRowId} er opdateret.`, 'success');
+                }
+                editingRowId = null;
+            } else {
+                const newRow = {
+                    id: table.nextRowId++,
+                    values: values
+                };
+                table.rows.push(newRow);
+                showToast('Ny række tilføjet til tabellen!', 'success');
+            }
+
+            saveToStorage();
+            renderSidebar();
+            updateTableStatsBadge(table);
+            renderRowInputForm();
+            renderDataTable();
+        }
+
+        function startEditRow(rowId) {
+            editingRowId = rowId;
+            renderRowInputForm();
+            document.getElementById('row-form-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function cancelEditRow() {
+            editingRowId = null;
+            renderRowInputForm();
+        }
+
+        function deleteRow(rowId) {
+            const table = getActiveTable();
+            if (!table) return;
+
+            // Tjek referentiel integritet: Er der rækker i andre tabeller der bruger dette ID som fremmednøgle?
+            const dependentRefs = [];
+            appState.tables.forEach(otherTbl => {
+                otherTbl.columns.forEach(col => {
+                    if (col.type === 'foreign_key' && col.refTableId === table.id) {
+                        const count = otherTbl.rows.filter(r => Number(r.values[col.id]) === rowId).length;
+                        if (count > 0) {
+                            dependentRefs.push(`${count} række(r) i "${otherTbl.name}"`);
+                        }
+                    }
+                });
+            });
+
+            if (dependentRefs.length > 0) {
+                showToast(`Kan ikke slette række #${rowId}, fordi den bruges som fremmednøgle af ${dependentRefs.join(' og ')}.`, 'error');
+                return;
+            }
+
+            table.rows = table.rows.filter(r => r.id !== rowId);
+            if (editingRowId === rowId) editingRowId = null;
+
+            saveToStorage();
+            renderSidebar();
+            updateTableStatsBadge(table);
+            renderRowInputForm();
+            renderDataTable();
+            showToast(`Række #${rowId} blev slettet.`, 'info');
+        }
+
+        // ==========================================
+        // STRUKTURERET DATAVISNING OG SORTERING
+        // ==========================================
+        function toggleSort(key) {
+            if (sortConfig.key === key) {
+                sortConfig.direction = sortConfig.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortConfig.key = key;
+                sortConfig.direction = 'asc';
+            }
+            renderDataTable();
+        }
+
+        function renderDataTable() {
+            const table = getActiveTable();
+            if (!table) return;
+
+            const thead = document.getElementById('data-table-head');
+            const tbody = document.getElementById('data-table-body');
+            const emptyMsg = document.getElementById('empty-rows-msg');
+            const filterStatus = document.getElementById('filter-status-text');
+            const sqlFilterBadge = document.getElementById('sql-active-filter-badge');
+
+            // Bestem hvilke kolonner der skal vises (enten alle, eller et udvalg fra SQL SELECT)
+            const visibleColumns = (activeSqlView && Array.isArray(activeSqlView.columnIds))
+                ? table.columns.filter(c => activeSqlView.columnIds.includes(c.id))
+                : table.columns;
+            const showIdColumn = !activeSqlView || activeSqlView.includeId !== false;
+
+            if (activeSqlView) {
+                sqlFilterBadge.classList.remove('hidden');
+            } else {
+                sqlFilterBadge.classList.add('hidden');
+            }
+
+            // 1. Byg kolonneoverskrifter (ID + brugerdefinerede kolonner + Handlinger)
+            let headHTML = '';
+            if (showIdColumn) {
+                headHTML += `
+                    <th class="py-3.5 px-4 w-24 cursor-pointer hover:bg-slate-100 transition select-none" onclick="toggleSort('id')">
+                        <div class="flex items-center gap-1">
+                            <span title="Primærnøgle (Primary Key)">🔑 ID</span>
+                            ${getSortIcon('id')}
+                        </div>
+                    </th>
+                `;
+            }
+
+            visibleColumns.forEach(col => {
+                const typeInfo = DATA_TYPES[col.type] || DATA_TYPES.text;
+                const refTable = col.type === 'foreign_key' ? appState.tables.find(t => t.id === col.refTableId) : null;
+                const labelText = col.type === 'foreign_key' && refTable 
+                    ? `FK → ${refTable.name}` 
+                    : typeInfo.label;
+
+                headHTML += `
+                    <th class="py-3.5 px-4 cursor-pointer hover:bg-slate-100 transition select-none" onclick="toggleSort('${col.id}')">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-slate-800 font-bold">${col.type === 'foreign_key' ? '🔗 ' : ''}${escapeHTML(col.name)}</span>
+                                <span class="text-[10px] font-medium px-1.5 py-0.5 rounded border ${col.type === 'foreign_key' ? '' : 'lowercase'} ${typeInfo.badgeClass}">
+                                    ${escapeHTML(labelText)}
+                                </span>
+                            </div>
+                            ${getSortIcon(col.id)}
+                        </div>
+                    </th>
+                `;
+            });
+
+            headHTML += `<th class="py-3.5 px-4 text-right w-28">Handlinger</th>`;
+            thead.innerHTML = headHTML;
+
+            // 2. Filtrer rækker baseret på aktivt SQL WHERE-filter og søgefelt
+            let filteredRows = table.rows.filter(row => {
+                if (activeSqlView && typeof activeSqlView.whereFn === 'function') {
+                    if (!activeSqlView.whereFn(row)) return false;
+                }
+
+                if (!searchQuery) return true;
+                if (String(row.id).includes(searchQuery)) return true;
+                
+                return visibleColumns.some(col => {
+                    const val = row.values[col.id];
+                    if (col.type === 'foreign_key') {
+                        const refTable = appState.tables.find(t => t.id === col.refTableId);
+                        const refRow = refTable ? refTable.rows.find(r => r.id === Number(val)) : null;
+                        const summary = refRow ? formatReferencedRowSummary(refTable, refRow).toLowerCase() : '';
+                        return String(val ?? '').includes(searchQuery) || summary.includes(searchQuery);
+                    }
+                    if (col.type === 'boolean') {
+                        const label = val ? 'ja' : 'nej';
+                        return label.includes(searchQuery);
+                    }
+                    return String(val ?? '').toLowerCase().includes(searchQuery);
+                });
+            });
+
+            // 3. Sorter rækker
+            filteredRows.sort((a, b) => {
+                let valA = sortConfig.key === 'id' ? a.id : a.values[sortConfig.key];
+                let valB = sortConfig.key === 'id' ? b.id : b.values[sortConfig.key];
+
+                if (valA === valB) return 0;
+                if (valA === undefined || valA === null) return 1;
+                if (valB === undefined || valB === null) return -1;
+
+                let comparison = 0;
+                if (typeof valA === 'number' && typeof valB === 'number') {
+                    comparison = valA - valB;
+                } else if (typeof valA === 'boolean' && typeof valB === 'boolean') {
+                    comparison = (valA === valB) ? 0 : (valA ? -1 : 1);
+                } else {
+                    comparison = String(valA).localeCompare(String(valB), 'da', { numeric: true });
+                }
+
+                return sortConfig.direction === 'asc' ? comparison : -comparison;
+            });
+
+            // Opdater statuslinje
+            if (table.rows.length === 0) {
+                filterStatus.textContent = '0 rækker';
+            } else if (searchQuery || (activeSqlView && activeSqlView.whereFn)) {
+                filterStatus.textContent = `Viser ${filteredRows.length} ud af ${table.rows.length} rækker`;
+            } else {
+                filterStatus.textContent = `Viser alle ${table.rows.length} rækker`;
+            }
+
+            // 4. Tegn rækker i tabellen
+            tbody.innerHTML = '';
+
+            if (filteredRows.length === 0) {
+                emptyMsg.classList.remove('hidden');
+                if (table.rows.length > 0 && (searchQuery || (activeSqlView && activeSqlView.whereFn))) {
+                    emptyMsg.innerHTML = `
+                        <p class="text-slate-600 text-sm font-medium">Ingen rækker matchede søgningen eller SQL-filtret.</p>
+                        <p class="text-slate-400 text-xs mt-1">Prøv at rydde søgefeltet eller klik på "Nulstil visning" øverst.</p>
+                    `;
+                } else {
+                    emptyMsg.innerHTML = `
+                        <p class="text-slate-500 text-sm font-medium">Der er ingen data i denne tabel endnu.</p>
+                        <p class="text-slate-400 text-xs mt-1">Brug formularen ovenfor til at indsætte den første række.</p>
+                    `;
+                }
+                return;
+            }
+
+            emptyMsg.classList.add('hidden');
+
+            filteredRows.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-brand-50/40 transition group';
+
+                let cellsHTML = '';
+                if (showIdColumn) {
+                    cellsHTML += `
+                        <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-400">
+                            #${row.id}
+                        </td>
+                    `;
+                }
+
+                visibleColumns.forEach(col => {
+                    const rawVal = row.values[col.id];
+                    let formattedVal = '';
+
+                    if (col.type === 'foreign_key') {
+                        const refTable = appState.tables.find(t => t.id === col.refTableId);
+                        const refRow = refTable ? refTable.rows.find(r => r.id === Number(rawVal)) : null;
+                        if (refRow && resolveForeignKeys) {
+                            const summary = formatReferencedRowSummary(refTable, refRow);
+                            formattedVal = `
+                                <button type="button" onclick="selectTable('${refTable.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition text-left" title="Klik for at se rækken i tabellen ${escapeHTML(refTable.name)}">
+                                    <span class="font-mono font-bold text-indigo-600">#${refRow.id}</span>
+                                    <span class="text-slate-700">${escapeHTML(summary)}</span>
+                                </button>
+                            `;
+                        } else if (refRow) {
+                            formattedVal = `<span class="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">FK #${refRow.id}</span>`;
+                        } else {
+                            formattedVal = `<span class="font-mono text-xs text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-200">#${escapeHTML(String(rawVal ?? '?'))} (mangler)</span>`;
+                        }
+                    } else if (col.type === 'boolean') {
+                        formattedVal = rawVal 
+                            ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Ja</span>`
+                            : `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">Nej</span>`;
+                    } else if (col.type === 'number') {
+                        const numDisplay = typeof rawVal === 'number' ? rawVal.toLocaleString('da-DK') : escapeHTML(String(rawVal ?? ''));
+                        formattedVal = `<span class="font-mono text-slate-800">${numDisplay}</span>`;
+                    } else if (col.type === 'date' && rawVal) {
+                        const parts = String(rawVal).split('-');
+                        const dkDate = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : rawVal;
+                        formattedVal = `<span class="text-slate-700">${escapeHTML(dkDate)}</span>`;
+                    } else {
+                        formattedVal = `<span class="text-slate-800">${escapeHTML(String(rawVal ?? ''))}</span>`;
+                    }
+
+                    cellsHTML += `<td class="py-3 px-4">${formattedVal}</td>`;
+                });
+
+                cellsHTML += `
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <div class="inline-flex items-center gap-1">
+                            <button type="button" onclick="startEditRow(${row.id})" class="p-1.5 text-slate-400 hover:text-brand-600 hover:bg-brand-50 rounded-lg transition" title="Rediger række">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                </svg>
+                            </button>
+                            <button type="button" onclick="deleteRow(${row.id})" class="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition" title="Slet række">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </td>
+                `;
+
+                tr.innerHTML = cellsHTML;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function getSortIcon(key) {
+            if (sortConfig.key !== key) {
+                return `<span class="text-slate-300 text-xs">↕</span>`;
+            }
+            return sortConfig.direction === 'asc' 
+                ? `<span class="text-brand-600 text-xs font-bold">↑</span>` 
+                : `<span class="text-brand-600 text-xs font-bold">↓</span>`;
+        }
+
+        // ==========================================
+        // SIMPLE SQL-ORDRER (CREATE, READ, UPDATE, DELETE & JOIN)
+        // ==========================================
+        function handleSqlTemplateChange(e) {
+            const cmd = e.target.value;
+            const input = document.getElementById('sql-query-input');
+            const table = getActiveTable();
+            const tblName = table ? formatSqlIdentifier(table.name) : 'Personer';
+            const firstCol = (table && table.columns.length > 0) ? formatSqlIdentifier(table.columns[0].name) : 'Navn';
+            const sampleVal = (table && table.columns.length > 0 && table.columns[0].type === 'number') ? '100' : "'Ny værdi'";
+
+            switch (cmd) {
+                case 'CREATE':
+                    input.value = 'CREATE TABLE Postnumre (Postnr NUMBER, Bynavn TEXT)';
+                    break;
+                case 'CREATE_FK':
+                    input.value = table 
+                        ? `CREATE TABLE Personer (Navn TEXT, Alder NUMBER, Postnummer_ID REFERENCES ${tblName}(ID))`
+                        : 'CREATE TABLE Personer (Navn TEXT, Alder NUMBER, Postnummer_ID REFERENCES Postnumre(ID))';
+                    break;
+                case 'READ':
+                    input.value = table 
+                        ? `SELECT * FROM ${tblName}` 
+                        : 'SELECT * FROM Personer';
+                    break;
+                case 'JOIN':
+                    input.value = 'SELECT * FROM Personer JOIN Postnumre ON Personer.Postnummer_ID = Postnumre.ID';
+                    break;
+                case 'UPDATE':
+                    input.value = `UPDATE ${tblName} SET ${firstCol} = ${sampleVal} WHERE ID = 1`;
+                    break;
+                case 'DELETE':
+                    input.value = `DELETE FROM ${tblName} WHERE ID = 1`;
+                    break;
+            }
+            if (cmd) input.focus();
+        }
+
+        function formatSqlIdentifier(name) {
+            return /\s/.test(name) ? `"${name}"` : name;
+        }
+
+        function showSqlFeedback(message, type = 'success') {
+            const box = document.getElementById('sql-feedback');
+            const textEl = document.getElementById('sql-feedback-text');
+            box.classList.remove('hidden', 'bg-emerald-950/80', 'border-emerald-700', 'text-emerald-200', 'bg-red-950/80', 'border-red-700', 'text-red-200');
+            
+            if (type === 'error') {
+                box.classList.add('bg-red-950/80', 'border-red-700', 'text-red-200');
+            } else {
+                box.classList.add('bg-emerald-950/80', 'border-emerald-700', 'text-emerald-200');
+            }
+            textEl.textContent = message;
+        }
+
+        function hideSqlFeedback() {
+            document.getElementById('sql-feedback').classList.add('hidden');
+        }
+
+        function updateSqlResetVisibility() {
+            const resetBtn = document.getElementById('btn-reset-sql-view');
+            if (activeSqlView) {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
+        }
+
+        function resetSqlView() {
+            activeSqlView = null;
+            updateSqlResetVisibility();
+            hideSqlFeedback();
+            renderDataTable();
+            showToast('SQL-filter nulstillet – viser hele tabellen.', 'info');
+        }
+
+        function findTableBySqlName(rawName) {
+            const clean = rawName.replace(/^["`[]|["`\]]$/g, '').trim().toLowerCase();
+            return appState.tables.find(t => t.name.toLowerCase() === clean) || null;
+        }
+
+        function parseSqlLiteral(rawVal) {
+            const trimmed = rawVal.trim();
+            if ((trimmed.startsWith("'") && trimmed.endsWith("'")) || (trimmed.startsWith('"') && trimmed.endsWith('"'))) {
+                return trimmed.slice(1, -1);
+            }
+            if (trimmed.toLowerCase() === 'true' || trimmed.toLowerCase() === 'ja') return true;
+            if (trimmed.toLowerCase() === 'false' || trimmed.toLowerCase() === 'nej') return false;
+            if (!isNaN(Number(trimmed)) && trimmed !== '') return Number(trimmed);
+            return trimmed;
+        }
+
+        function buildWherePredicate(whereClause, table) {
+            if (!whereClause) return null;
+            const match = whereClause.trim().match(/^("[^"]+"|[^\s=<>!]+)\s*(=|!=|<>|>=|<=|>|<|LIKE)\s*(.+)$/i);
+            if (!match) {
+                throw new Error('Ugyldig WHERE-betingelse. Brug f.eks. WHERE ID = 1 eller WHERE Alder > 15');
+            }
+
+            const rawCol = match[1].replace(/^["`[]|["`\]]$/g, '').trim();
+            const op = match[2].toUpperCase();
+            const targetVal = parseSqlLiteral(match[3]);
+
+            const isId = rawCol.toLowerCase() === 'id';
+            const colObj = isId ? null : table.columns.find(c => c.name.toLowerCase() === rawCol.toLowerCase());
+
+            if (!isId && !colObj) {
+                throw new Error(`Kolonnen "${rawCol}" findes ikke i tabellen "${table.name}".`);
+            }
+
+            return (row) => {
+                const cellVal = isId ? row.id : row.values[colObj.id];
+                if (op === 'LIKE') {
+                    const pattern = String(targetVal).replace(/%/g, '').toLowerCase();
+                    return String(cellVal ?? '').toLowerCase().includes(pattern);
+                }
+                if (op === '=') {
+                    if (typeof cellVal === 'boolean') return cellVal === Boolean(targetVal);
+                    return String(cellVal).toLowerCase() === String(targetVal).toLowerCase();
+                }
+                if (op === '!=' || op === '<>') {
+                    return String(cellVal).toLowerCase() !== String(targetVal).toLowerCase();
+                }
+                const numCell = Number(cellVal);
+                const numTarget = Number(targetVal);
+                if (isNaN(numCell) || isNaN(numTarget)) return false;
+                if (op === '>') return numCell > numTarget;
+                if (op === '<') return numCell < numTarget;
+                if (op === '>=') return numCell >= numTarget;
+                if (op === '<=') return numCell <= numTarget;
+                return false;
+            };
+        }
+
+        function runSqlFromInput() {
+            const rawSql = document.getElementById('sql-query-input').value.trim().replace(/;+$/, '');
+            if (!rawSql) {
+                showSqlFeedback('Skriv en SQL-ordre i feltet eller vælg en skabelon i rullegardinmenuen.', 'error');
+                return;
+            }
+
+            const firstWord = rawSql.split(/\s+/)[0].toUpperCase();
+
+            try {
+                if (firstWord === 'CREATE') {
+                    executeSqlCreate(rawSql);
+                } else if (firstWord === 'SELECT') {
+                    executeSqlSelect(rawSql);
+                } else if (firstWord === 'UPDATE') {
+                    executeSqlUpdate(rawSql);
+                } else if (firstWord === 'DELETE') {
+                    executeSqlDelete(rawSql);
+                } else {
+                    throw new Error(`Ukendt SQL-kommando "${firstWord}". Brug CREATE, SELECT, UPDATE eller DELETE.`);
+                }
+            } catch (err) {
+                showSqlFeedback(err.message, 'error');
+            }
+        }
+
+        // 1. SQL CREATE TABLE (understøtter også REFERENCES)
+        function executeSqlCreate(sql) {
+            const match = sql.match(/^CREATE\s+TABLE\s+("[^"]+"|[^\s(]+)\s*\((.+)\)$/i);
+            if (!match) {
+                throw new Error('Syntaksfejl i CREATE TABLE. Brug formatet: CREATE TABLE Tabelnavn (Kolonne1 TEXT, Kolonne2 NUMBER)');
+            }
+
+            const tableName = match[1].replace(/^["`[]|["`\]]$/g, '').trim();
+            const colsPart = match[2].trim();
+            const rawCols = colsPart.split(',').map(s => s.trim()).filter(Boolean);
+
+            if (rawCols.length === 0) {
+                throw new Error('Du skal angive mindst 1 kolonne i parentesen.');
+            }
+            if (rawCols.length > MAX_COLUMNS) {
+                throw new Error(`En tabel må højst have ${MAX_COLUMNS} kolonner (du angav ${rawCols.length}).`);
+            }
+
+            const parsedColumns = rawCols.map((colSpec, idx) => {
+                // Tjek om kolonnen er en fremmednøgle: KolonneNavn [INT] REFERENCES TabelNavn(ID)
+                const fkMatch = colSpec.match(/^("[^"]+"|\S+)(?:\s+(?:INT|INTEGER|NUMBER))?\s+REFERENCES\s+("[^"]+"|[^\s(]+)(?:\s*\(\s*ID\s*\))?$/i);
+                if (fkMatch) {
+                    const colName = fkMatch[1].replace(/^["`[]|["`\]]$/g, '').trim();
+                    const refTableName = fkMatch[2].replace(/^["`[]|["`\]]$/g, '').trim();
+                    const targetTable = findTableBySqlName(refTableName);
+                    if (!targetTable) {
+                        throw new Error(`Fremmednøglefejl: Tabellen "${refTableName}" findes ikke. Opret "${refTableName}" først.`);
+                    }
+                    return {
+                        id: 'col_' + Date.now() + '_' + idx,
+                        name: colName,
+                        type: 'foreign_key',
+                        refTableId: targetTable.id
+                    };
+                }
+
+                const parts = colSpec.split(/\s+/);
+                const rawType = parts.length > 1 ? parts[parts.length - 1].toUpperCase() : 'TEXT';
+                const colName = (parts.length > 1 ? parts.slice(0, -1).join(' ') : parts[0]).replace(/^["`[]|["`\]]$/g, '').trim();
+
+                if (!colName) {
+                    throw new Error(`Kolonne nr. ${idx + 1} mangler et navn.`);
+                }
+
+                let mappedType = 'text';
+                if (['NUMBER', 'INT', 'INTEGER', 'FLOAT', 'DECIMAL', 'TAL'].includes(rawType)) {
+                    mappedType = 'number';
+                } else if (['DATE', 'DATO'].includes(rawType)) {
+                    mappedType = 'date';
+                } else if (['BOOLEAN', 'BOOL', 'JA/NEJ'].includes(rawType)) {
+                    mappedType = 'boolean';
+                } else if (['TEXT', 'VARCHAR', 'STRING', 'TEKST'].includes(rawType)) {
+                    mappedType = 'text';
+                } else {
+                    throw new Error(`Ukendt datatype "${rawType}" for kolonnen "${colName}". Brug TEXT, NUMBER, DATE, BOOLEAN eller REFERENCES Tabel(ID).`);
+                }
+
+                return {
+                    id: 'col_' + Date.now() + '_' + idx,
+                    name: colName,
+                    type: mappedType
+                };
+            });
+
+            const newTable = {
+                id: 'tbl_' + Date.now(),
+                name: tableName,
+                columns: parsedColumns,
+                rows: [],
+                nextRowId: 1
+            };
+
+            appState.tables.push(newTable);
+            saveToStorage();
+            renderSidebar();
+            selectTable(newTable.id);
+            showSqlFeedback(`CREATE udført: Tabellen "${tableName}" blev oprettet med ${parsedColumns.length} kolonne(r).`, 'success');
+        }
+
+        // 2. SQL SELECT (READ & JOIN)
+        function executeSqlSelect(sql) {
+            // Tjek først om det er en JOIN-forespørgsel: SELECT ... FROM TabelA JOIN TabelB ON TabelA.FK = TabelB.ID [WHERE ...]
+            const joinMatch = sql.match(/^SELECT\s+(.+?)\s+FROM\s+("[^"]+"|\S+)\s+(?:INNER\s+|LEFT\s+)?JOIN\s+("[^"]+"|\S+)\s+ON\s+([^\s=]+)\s*=\s*(\S+)(?:\s+WHERE\s+(.+))?$/i);
+            if (joinMatch) {
+                const tableA = findTableBySqlName(joinMatch[2]);
+                const tableB = findTableBySqlName(joinMatch[3]);
+                if (!tableA || !tableB) {
+                    throw new Error(`En af tabellerne i JOIN blev ikke fundet ("${joinMatch[2]}" eller "${joinMatch[3]}").`);
+                }
+
+                const fkInA = tableA.columns.find(c => c.type === 'foreign_key' && c.refTableId === tableB.id);
+                const fkInB = tableB.columns.find(c => c.type === 'foreign_key' && c.refTableId === tableA.id);
+                const primaryTable = fkInA ? tableA : (fkInB ? tableB : tableA);
+
+                const whereRaw = joinMatch[6] || null;
+                const whereFn = buildWherePredicate(whereRaw, primaryTable);
+
+                resolveForeignKeys = true;
+                const toggleEl = document.getElementById('toggle-resolve-fk');
+                if (toggleEl) toggleEl.checked = true;
+
+                appState.activeTableId = primaryTable.id;
+                saveToStorage();
+                renderSidebar();
+
+                activeSqlView = {
+                    columnIds: null,
+                    includeId: true,
+                    whereFn: whereFn,
+                    queryLabel: sql
+                };
+
+                updateSqlResetVisibility();
+                showActiveTableView();
+                const matchedCount = whereFn ? primaryTable.rows.filter(whereFn).length : primaryTable.rows.length;
+                showSqlFeedback(`JOIN udført: Koblede "${tableA.name}" og "${tableB.name}" (${matchedCount} række(r) vises med opslåede relationer).`, 'success');
+                return;
+            }
+
+            const match = sql.match(/^SELECT\s+(.+?)\s+FROM\s+("[^"]+"|\S+)(?:\s+WHERE\s+(.+))?$/i);
+            if (!match) {
+                throw new Error('Syntaksfejl i SELECT. Brug formatet: SELECT * FROM Tabelnavn eller SELECT * FROM Tabel1 JOIN Tabel2 ON ...');
+            }
+
+            const selectColsRaw = match[1].trim();
+            const tableNameRaw = match[2].trim();
+            const whereRaw = match[3] || null;
+
+            const table = findTableBySqlName(tableNameRaw);
+            if (!table) {
+                throw new Error(`Tabellen "${tableNameRaw.replace(/^["`[]|["`\]]$/g, '')}" blev ikke fundet.`);
+            }
+
+            let selectedColumnIds = null;
+            let includeId = true;
+
+            if (selectColsRaw !== '*') {
+                const requestedNames = selectColsRaw.split(',').map(s => s.replace(/^["`[]|["`\]]$/g, '').trim()).filter(Boolean);
+                selectedColumnIds = [];
+                includeId = false;
+
+                for (const reqName of requestedNames) {
+                    if (reqName.toLowerCase() === 'id') {
+                        includeId = true;
+                    } else {
+                        const foundCol = table.columns.find(c => c.name.toLowerCase() === reqName.toLowerCase());
+                        if (!foundCol) {
+                            throw new Error(`Kolonnen "${reqName}" findes ikke i tabellen "${table.name}".`);
+                        }
+                        selectedColumnIds.push(foundCol.id);
+                    }
+                }
+            }
+
+            const whereFn = buildWherePredicate(whereRaw, table);
+
+            appState.activeTableId = table.id;
+            saveToStorage();
+            renderSidebar();
+
+            activeSqlView = {
+                columnIds: selectedColumnIds,
+                includeId: includeId,
+                whereFn: whereFn,
+                queryLabel: sql
+            };
+
+            updateSqlResetVisibility();
+            showActiveTableView();
+
+            const matchedCount = whereFn ? table.rows.filter(whereFn).length : table.rows.length;
+            showSqlFeedback(`SELECT udført på "${table.name}": Viser ${matchedCount} række(r).`, 'success');
+        }
+
+        // 3. SQL UPDATE
+        function executeSqlUpdate(sql) {
+            const match = sql.match(/^UPDATE\s+("[^"]+"|\S+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/i);
+            if (!match) {
+                throw new Error('Syntaksfejl i UPDATE. Brug formatet: UPDATE Tabelnavn SET Kolonne = \'Værdi\' WHERE ID = 1');
+            }
+
+            const table = findTableBySqlName(match[1]);
+            if (!table) {
+                throw new Error(`Tabellen "${match[1]}" blev ikke fundet.`);
+            }
+
+            const setAssignments = match[2].split(',').map(s => s.trim()).filter(Boolean);
+            const updates = [];
+
+            for (const assign of setAssignments) {
+                const eqIdx = assign.indexOf('=');
+                if (eqIdx === -1) {
+                    throw new Error(`Ugyldig SET-tildeling: "${assign}". Brug Kolonne = Værdi.`);
+                }
+                const colName = assign.slice(0, eqIdx).replace(/^["`[]|["`\]]$/g, '').trim();
+                const rawVal = assign.slice(eqIdx + 1).trim();
+                const colObj = table.columns.find(c => c.name.toLowerCase() === colName.toLowerCase());
+
+                if (!colObj) {
+                    throw new Error(`Kolonnen "${colName}" findes ikke (eller kan ikke ændres, hvis det er ID) i "${table.name}".`);
+                }
+
+                let parsedVal = parseSqlLiteral(rawVal);
+                if (colObj.type === 'number' || colObj.type === 'foreign_key') {
+                    parsedVal = Number(parsedVal);
+                    if (isNaN(parsedVal)) {
+                        throw new Error(`Kolonnen "${colObj.name}" kræver et gyldigt tal/ID.`);
+                    }
+                    if (colObj.type === 'foreign_key') {
+                        const refTable = appState.tables.find(t => t.id === colObj.refTableId);
+                        if (!refTable || !refTable.rows.some(r => r.id === parsedVal)) {
+                            throw new Error(`Fremmednøglefejl: ID #${parsedVal} findes ikke i "${refTable ? refTable.name : 'måltabellen'}".`);
+                        }
+                    }
+                } else if (colObj.type === 'boolean') {
+                    parsedVal = Boolean(parsedVal);
+                } else {
+                    parsedVal = String(parsedVal);
+                }
+
+                updates.push({ colId: colObj.id, value: parsedVal });
+            }
+
+            const whereFn = buildWherePredicate(match[3] || null, table);
+            let updatedCount = 0;
+
+            table.rows.forEach(row => {
+                if (!whereFn || whereFn(row)) {
+                    updates.forEach(u => {
+                        row.values[u.colId] = u.value;
+                    });
+                    updatedCount++;
+                }
+            });
+
+            saveToStorage();
+            if (appState.activeTableId === table.id) {
+                renderDataTable();
+            }
+            showSqlFeedback(`UPDATE udført på "${table.name}": ${updatedCount} række(r) blev opdateret.`, 'success');
+        }
+
+        // 4. SQL DELETE
+        function executeSqlDelete(sql) {
+            const match = sql.match(/^DELETE\s+FROM\s+("[^"]+"|\S+)(?:\s+WHERE\s+(.+))?$/i);
+            if (!match) {
+                throw new Error('Syntaksfejl i DELETE. Brug formatet: DELETE FROM Tabelnavn WHERE ID = 1');
+            }
+
+            const table = findTableBySqlName(match[1]);
+            if (!table) {
+                throw new Error(`Tabellen "${match[1]}" blev ikke fundet.`);
+            }
+
+            const whereFn = buildWherePredicate(match[2] || null, table);
+            const rowsToDelete = table.rows.filter(r => !whereFn || whereFn(r));
+
+            // Tjek referentiel integritet før sletning via SQL
+            for (const row of rowsToDelete) {
+                for (const otherTbl of appState.tables) {
+                    for (const col of otherTbl.columns) {
+                        if (col.type === 'foreign_key' && col.refTableId === table.id) {
+                            const inUse = otherTbl.rows.some(r => Number(r.values[col.id]) === row.id);
+                            if (inUse) {
+                                throw new Error(`Referentiel integritetsfejl: Række #${row.id} i "${table.name}" kan ikke slettes, fordi den bruges af "${otherTbl.name}".`);
+                            }
+                        }
+                    }
+                }
+            }
+
+            const beforeCount = table.rows.length;
+            if (!whereFn) {
+                table.rows = [];
+            } else {
+                table.rows = table.rows.filter(row => !whereFn(row));
+            }
+            const deletedCount = beforeCount - table.rows.length;
+
+            saveToStorage();
+            renderSidebar();
+            if (appState.activeTableId === table.id) {
+                updateTableStatsBadge(table);
+                renderDataTable();
+            }
+            showSqlFeedback(`DELETE udført på "${table.name}": ${deletedCount} række(r) blev slettet.`, 'success');
+        }
+
+        // ==========================================
+        // IMPORT AF CSV-FILER
+        // ==========================================
+        function triggerCsvImport() {
+            const fileInput = document.getElementById('csv-file-input');
+            fileInput.value = '';
+            fileInput.click();
+        }
+
+        function handleCsvFileSelected(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const text = event.target.result;
+                    importCsvContent(text, file.name);
+                } catch (err) {
+                    showToast('Kunne ikke læse CSV-filen: ' + err.message, 'error');
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function parseCsvLine(line, delimiter) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (char === delimiter && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function inferColumnType(values) {
+            const nonEmpty = values.filter(v => v !== '' && v !== null && v !== undefined);
+            if (nonEmpty.length === 0) return 'text';
+
+            const allBool = nonEmpty.every(v => ['ja', 'nej', 'true', 'false'].includes(v.toLowerCase()));
+            if (allBool) return 'boolean';
+
+            const allNum = nonEmpty.every(v => {
+                const normalized = v.replace(',', '.');
+                return !isNaN(Number(normalized)) && normalized !== '';
+            });
+            if (allNum) return 'number';
+
+            const allDate = nonEmpty.every(v => /^\d{4}-\d{2}-\d{2}$/.test(v));
+            if (allDate) return 'date';
+
+            return 'text';
+        }
+
+        function importCsvContent(csvText, fileName) {
+            const cleanText = csvText.replace(/^\uFEFF/, '');
+            const lines = cleanText.split(/\r?\n/).filter(line => line.trim() !== '');
+
+            if (lines.length < 1) {
+                throw new Error('CSV-filen er tom.');
+            }
+
+            const firstLine = lines[0];
+            const semiCount = (firstLine.match(/;/g) || []).length;
+            const commaCount = (firstLine.match(/,/g) || []).length;
+            const delimiter = semiCount >= commaCount ? ';' : ',';
+
+            const rawHeaders = parseCsvLine(lines[0], delimiter);
+            const rawDataRows = lines.slice(1).map(line => parseCsvLine(line, delimiter));
+
+            let startColIdx = 0;
+            if (rawHeaders.length > 1 && rawHeaders[0].toLowerCase() === 'id') {
+                startColIdx = 1;
+            }
+
+            const usableHeaders = rawHeaders.slice(startColIdx);
+            if (usableHeaders.length === 0) {
+                throw new Error('Ingen gyldige kolonner fundet i CSV-filen.');
+            }
+
+            const truncated = usableHeaders.length > MAX_COLUMNS;
+            const finalHeaders = usableHeaders.slice(0, MAX_COLUMNS);
+
+            const columns = finalHeaders.map((headerName, idx) => {
+                const colIdxInCsv = startColIdx + idx;
+                const sampleValues = rawDataRows.map(r => r[colIdxInCsv] ?? '');
+                const detectedType = inferColumnType(sampleValues);
+
+                return {
+                    id: 'col_' + Date.now() + '_' + idx,
+                    name: headerName || `Kolonne ${idx + 1}`,
+                    type: detectedType
+                };
+            });
+
+            let nextId = 1;
+            const rows = rawDataRows.map(r => {
+                const rowValues = {};
+                columns.forEach((col, idx) => {
+                    const rawVal = r[startColIdx + idx] ?? '';
+                    if (col.type === 'number') {
+                        const num = Number(rawVal.replace(',', '.'));
+                        rowValues[col.id] = isNaN(num) ? 0 : num;
+                    } else if (col.type === 'boolean') {
+                        rowValues[col.id] = ['ja', 'true'].includes(rawVal.toLowerCase());
+                    } else {
+                        rowValues[col.id] = rawVal;
+                    }
+                });
+                return {
+                    id: nextId++,
+                    values: rowValues
+                };
+            });
+
+            const baseName = fileName.replace(/\.csv$/i, '').trim() || 'Importeret tabel';
+            const newTable = {
+                id: 'tbl_' + Date.now(),
+                name: baseName.slice(0, 40),
+                columns: columns,
+                rows: rows,
+                nextRowId: nextId
+            };
+
+            appState.tables.push(newTable);
+            saveToStorage();
+            renderSidebar();
+            selectTable(newTable.id);
+
+            const extraNote = truncated ? ` (begrænset til de første ${MAX_COLUMNS} kolonner)` : '';
+            showToast(`CSV importeret: "${newTable.name}" med ${rows.length} række(r)${extraNote}.`, 'success');
+        }
+
+        // ==========================================
+        // EKSEMPELDATA, SLETNING & EKSPORT
+        // ==========================================
+        function loadExampleTable() {
+            const ts = Date.now();
+            const postnrTableId = 'tbl_postnr_' + ts;
+            const personerTableId = 'tbl_personer_' + ts;
+
+            // 1. Opslagstabel: Postnumre (Primærnøgle ID kobler til Postnr + Bynavn)
+            const postnrTable = {
+                id: postnrTableId,
+                name: 'Postnumre',
+                columns: [
+                    { id: 'p_nr', name: 'Postnummer', type: 'number' },
+                    { id: 'p_by', name: 'Bynavn', type: 'text' },
+                    { id: 'p_region', name: 'Landsdel', type: 'text' }
+                ],
+                rows: [
+                    { id: 1, values: { p_nr: 2300, p_by: 'København S', p_region: 'Sjælland' } },
+                    { id: 2, values: { p_nr: 8000, p_by: 'Aarhus C', p_region: 'Jylland' } },
+                    { id: 3, values: { p_nr: 5000, p_by: 'Odense C', p_region: 'Fyn' } },
+                    { id: 4, values: { p_nr: 9000, p_by: 'Aalborg', p_region: 'Jylland' } }
+                ],
+                nextRowId: 5
+            };
+
+            // 2. Hovedtabel: Personer (med fremmednøgle Postnummer_ID -> Postnumre.ID)
+            const personerTable = {
+                id: personerTableId,
+                name: 'Personer',
+                columns: [
+                    { id: 'per_navn', name: 'Navn', type: 'text' },
+                    { id: 'per_alder', name: 'Alder', type: 'number' },
+                    { id: 'per_post_fk', name: 'Postnummer_ID', type: 'foreign_key', refTableId: postnrTableId }
+                ],
+                rows: [
+                    { id: 1, values: { per_navn: 'Freja Nielsen', per_alder: 15, per_post_fk: 1 } },
+                    { id: 2, values: { per_navn: 'Mikkel Jensen', per_alder: 16, per_post_fk: 2 } },
+                    { id: 3, values: { per_navn: 'Sofie Hansen', per_alder: 15, per_post_fk: 3 } },
+                    { id: 4, values: { per_navn: 'Noah Sørensen', per_alder: 17, per_post_fk: 1 } }
+                ],
+                nextRowId: 5
+            };
+
+            appState.tables.push(postnrTable, personerTable);
+            appState.activeTableId = personerTableId;
+            resolveForeignKeys = true;
+            const toggleEl = document.getElementById('toggle-resolve-fk');
+            if (toggleEl) toggleEl.checked = true;
+
+            saveToStorage();
+            renderSidebar();
+            selectTable(personerTableId);
+            showToast('Relationelt eksempel indlæst: "Personer" koblet til "Postnumre" via fremmednøgle!', 'success');
+        }
+
+        function promptDeleteCurrentTable() {
+            const table = getActiveTable();
+            if (!table) return;
+
+            // Tjek om andre tabeller peger på denne tabel via en fremmednøgle
+            const referencingTables = appState.tables.filter(other => 
+                other.id !== table.id && other.columns.some(c => c.type === 'foreign_key' && c.refTableId === table.id)
+            );
+
+            if (referencingTables.length > 0) {
+                const names = referencingTables.map(t => `"${t.name}"`).join(', ');
+                showToast(`Kan ikke slette "${table.name}", fordi ${names} har en fremmednøgle til denne tabel.`, 'error');
+                return;
+            }
+
+            showConfirmDialog(
+                `Slet tabellen "${table.name}"?`,
+                `Er du sikker på, at du vil slette hele tabellen og alle dens ${table.rows.length} rækker? Det kan ikke fortrydes.`,
+                () => {
+                    appState.tables = appState.tables.filter(t => t.id !== table.id);
+                    appState.activeTableId = appState.tables[0]?.id || null;
+                    saveToStorage();
+                    renderSidebar();
+                    if (appState.activeTableId) {
+                        selectTable(appState.activeTableId);
+                    } else {
+                        showWelcomeView();
+                    }
+                    showToast(`Tabellen "${table.name}" blev slettet.`, 'info');
+                }
+            );
+        }
+
+        function exportTableCSV() {
+            const table = getActiveTable();
+            if (!table) return;
+
+            const headers = ['ID', ...table.columns.map(c => c.name)];
+            const csvLines = [headers.map(csvEscape).join(';')];
+
+            table.rows.forEach(row => {
+                const rowCells = [
+                    row.id,
+                    ...table.columns.map(col => {
+                        const val = row.values[col.id];
+                        if (col.type === 'boolean') return val ? 'Ja' : 'Nej';
+                        return val ?? '';
+                    })
+                ];
+                csvLines.push(rowCells.map(csvEscape).join(';'));
+            });
+
+            const csvContent = '\uFEFF' + csvLines.join('\n');
+            downloadFile(csvContent, `${sanitizeFilename(table.name)}.csv`, 'text/csv;charset=utf-8;');
+            showToast('CSV-fil er hentet!', 'success');
+        }
+
+        function exportTableJSON() {
+            const table = getActiveTable();
+            if (!table) return;
+
+            const exportObj = {
+                tabelNavn: table.name,
+                kolonner: table.columns.map(c => ({ navn: c.name, datatype: c.type })),
+                data: table.rows.map(r => {
+                    const obj = { ID: r.id };
+                    table.columns.forEach(c => {
+                        obj[c.name] = r.values[c.id];
+                    });
+                    return obj;
+                })
+            };
+
+            const jsonStr = JSON.stringify(exportObj, null, 2);
+            downloadFile(jsonStr, `${sanitizeFilename(table.name)}.json`, 'application/json');
+            showToast('JSON-fil er hentet!', 'success');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // ==========================================
+        // HJÆLPEFUNKTIONER (SIKKERHED, MODAL, TOAST)
+        // ==========================================
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function csvEscape(val) {
+            const str = String(val);
+            if (str.includes(';') || str.includes('"') || str.includes('\n')) {
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+            return str;
+        }
+
+        function sanitizeFilename(name) {
+            return name.toLowerCase().replace(/[^a-z0-9æøå_-]/gi, '_') || 'tabel';
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-slate-900 text-white border-emerald-500',
+                error: 'bg-red-600 text-white border-red-800',
+                info: 'bg-slate-800 text-white border-brand-500'
+            };
+
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border-l-4 text-sm font-medium fade-in ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function showConfirmDialog(title, message, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            modal.classList.remove('hidden');
+
+            const okBtn = document.getElementById('confirm-ok-btn');
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                okBtn.onclick = null;
+                cancelBtn.onclick = null;
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        }
+    </script>
+</body>
+</html>
