@@ -2,6 +2,9 @@
 
 
 <script type="text/javascript">
+
+function send2()
+{
 var client = new XMLHttpRequest();
 client.open("GET", "http://api.zippopotam.us/us/90210", true);
 client.onreadystatechange = function() {
@@ -11,10 +14,15 @@ client.onreadystatechange = function() {
 };
 
 client.send();
+	
+}
+
+	
+
 </script>
   
 API-DEMO fra https://api.zippopotam.us/
-<button onclick="send()">Hello </button>
+<button onclick="send2()">Hello </button>
   
 </html>
 
