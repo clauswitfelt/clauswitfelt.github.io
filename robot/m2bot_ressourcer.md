@@ -1,6 +1,7 @@
 # Mbot2
 
 ## Basic tutorials
+* Main learning paths https://www.youtube.com/watch?v=ji2EEkZnh5M
 
 
 
